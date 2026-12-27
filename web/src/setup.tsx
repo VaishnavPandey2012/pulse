@@ -100,9 +100,8 @@ export function Setup({ monitor, settings, save, busy, error, close }: FormProps
                   <span>Approved hosts · {settings.hosts.join(", ")}</span>
                 ) : (
                   <>
-                    No hosts approved yet. For a site you control, restart with{" "}
-                    <code>python -m pulse serve --allow-host example.com</code>. Replace example.com
-                    with its hostname.
+                    In the Pulse window, enter the exact hostname of a site you control and select My
+                    sites. Then add your monitor here.
                   </>
                 )}
               </div>

@@ -1,26 +1,25 @@
 import {
   Activity,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
   CirclePlay,
-  Copy,
+  Download,
   Minus,
   Pause,
   Play,
   Plus,
   RotateCcw,
-  Terminal,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./launch.css";
 
 const only = import.meta.env.VITE_LANDING_ONLY === "1";
-const command = "python -m pulse demo";
+const download =
+  "https://github.com/VaishnavPandey2012/pulse/releases/download/v0.1.0-rc.1/Pulse-Windows-x64.exe";
 const menu = [
   ["overview", "Overview"],
   ["highlights", "Highlights"],
@@ -176,7 +175,7 @@ function Header() {
           ))}
         </nav>
         <a className="launch-cta nav-cta" href="#setup">
-          Get started
+          Download
         </a>
       </div>
     </header>
@@ -604,42 +603,24 @@ function Demo() {
 }
 
 function Setup() {
-  const [copied, setCopied] = useState(false);
-  const [note, message] = useState("");
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopied(true);
-      message("Command copied.");
-      setTimeout(() => {
-        setCopied(false);
-        message("");
-      }, 2400);
-    } catch {
-      message("Select the command above and copy it.");
-    }
-  };
   return (
     <section className="setup" id="setup">
       <div className="launch-wrap reveal">
         <Activity className="end-mark" strokeWidth={1.55} />
-        <h2>Run Pulse locally.</h2>
+        <h2>Pulse for Windows.</h2>
         <p>
-          From the Pulse project folder, run the simulation with Python 3.12 or 3.13. No account or live
-          site required.
+          Open the downloaded file to run Pulse on your PC. The dashboard opens in your browser with an
+          offline demo. Choose My sites in the Pulse window to monitor your own site.
         </p>
-        <div className="install-command">
-          <Terminal />
-          <code>{command}</code>
-          <button type="button" onClick={copy} aria-label="Copy demo command">
-            {copied ? <Check /> : <Copy />}
-          </button>
-        </div>
-        <div role="status" className="copied">
-          {note}
-        </div>
+        <a href={download} className="launch-cta exe-link">
+          <Download size={19} aria-hidden="true" /> Download for Windows
+        </a>
+        <p className="small-note">Windows x64 · v0.1.0-rc.1 · Portable EXE</p>
         <p className="small-note">
-          The source checkout uses Node and npm for the first dashboard build.
+          This preview is unsigned. Windows may show a warning.{" "}
+          <a href="https://github.com/VaishnavPandey2012/pulse/releases/tag/v0.1.0-rc.1">
+            Release notes and SHA-256
+          </a>
         </p>
         {!only && (
           <a className="launch-cta" href="./?theme=dark">

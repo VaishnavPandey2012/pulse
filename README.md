@@ -6,51 +6,22 @@ Pulse compares a deployment revision with the HTML actually served at a URL. It 
 
 ![Pulse on a MacBook showing a simulated stale deployment](web/public/media/pulse-social.png)
 
-**0.1.0-rc.1** · Built by [Vaishnav Pandey](https://github.com/VaishnavPandey2012) · Python 3.12+ · SQLite · React and TypeScript
+**0.1.0-rc.1** · Built by [Vaishnav Pandey](https://github.com/VaishnavPandey2012)
 
-[Watch the 28-second launch film](https://github.com/VaishnavPandey2012/pulse/raw/refs/heads/main/web/public/media/pulse-launch.mp4) · [See the guided walkthrough](https://github.com/VaishnavPandey2012/pulse/raw/refs/heads/main/web/public/media/pulse-walkthrough.mp4) · [Read the setup guide](docs/launch/setup.md)
+## Get Pulse for Windows
 
-Clone the repository and run commands from its root.
+[**Download Pulse for Windows x64**](https://github.com/VaishnavPandey2012/pulse/releases/download/v0.1.0-rc.1/Pulse-Windows-x64.exe) · [Release notes and SHA-256](https://github.com/VaishnavPandey2012/pulse/releases/tag/v0.1.0-rc.1) · [Try the browser demo](https://vaishnavpandey.dev/pulse/#demo)
 
-~~~sh
-git clone https://github.com/VaishnavPandey2012/pulse.git
-cd pulse
-~~~
+1. Download **Pulse-Windows-x64.exe** and double-click it. The app is portable and includes its runtime. This preview is unsigned, so Windows may display a publisher warning. Check the download against the release checksum.
+2. The local dashboard opens in your browser. The sample deployment succeeded at **b82f614**, but the page still serves **a17c093** with HTTP 200. Select **Recover demo site** and inspect **Incidents** to see how two matching samples resolve the incident.
+3. To check a site you control, enter its exact hostname in the Pulse window, choose **My sites**, then **Add monitor** in the browser. For revision verification, stamp the final HTML with the build identifier. See the [setup guide](docs/launch/setup.md).
+4. Leave Pulse open while checking sites. **Stop and quit** shuts down the worker. History stays in `%LOCALAPPDATA%\Pulse`. Offline demo and My sites use separate databases.
 
-## Try the stale deployment
-
-With Python 3.12 or 3.13, run the offline demo. No package installation, cloud account, credentials or external checks are needed.
-
-```sh
-python -m pulse demo --headless
-```
-
-The simulated deployment succeeds at **b82f614**. HTTP 200 still serves **a17c093**. One incident opens after grace, survives reopening SQLite and resolves after two matches. A missing marker is unverified.
-
-For the interactive dashboard, run the following. A source checkout builds its UI automatically on first use with Node and npm.
-
-```sh
-python -m pulse demo
-```
-
-Open [the local dashboard](http://127.0.0.1:8765/). Choose **Recover demo site** and view **Incidents**. **Restart demo** replays the grace period. The demo database persists between runs. Use Ctrl+C to stop. Explore [the interactive landing page](http://127.0.0.1:8765/welcome) or [the local status view](http://127.0.0.1:8765/status).
+[Launch page](https://vaishnavpandey.dev/pulse/) · [28-second film](https://vaishnavpandey.dev/pulse/#overview) · [Build and test the Windows app](docs/windows.md)
 
 ![A simulated successful deployment still serving the previous revision](web/public/screenshots/dashboard.png)
 
 [Mobile view](docs/screenshots/dashboard-390.png) · [Recovery history](docs/screenshots/recovery-1440.png) · [Blue launch page](docs/screenshots/landing-1440.png) · [MacBook dashboard tour](docs/screenshots/explore-1440.png)
-
-## Verify one page
-
-Stamp a public identifier into the **final generated HTML**. On your own approved hostname, after publishing that artifact, compare the exact target including its project path. Replace example.org with your authorized host. These example network commands are for the operator to run after approval.
-
-```sh
-python -m pulse stamp dist/index.html --revision b82f614
-python -m pulse check https://example.org/project/ --allow-host example.org --expected b82f614 --json
-```
-
-Exit codes are 0 verified, 1 mismatch, 2 invalid input or configuration, 3 unverified and 4 unreachable. A one-shot comparison has no grace period. For a CI job, add `--wait 120` to allow a reachable page to propagate before the final result. Stored monitors also support pending. A text match, version file or health check has weaker evidence than a marker in the requested HTML.
-
-For a separate empty owner workspace use `python -m pulse serve`. Adding a live monitor requires restarting with an explicit `--allow-host example.org` for each approved hostname. The owner then chooses **Add monitor**, enters the URL and evidence, reviews the schedule and saves. Monitoring stops while the computer sleeps or the service is stopped. This candidate is for a trusted single-user computer only.
 
 ## Project guides
 
@@ -61,4 +32,4 @@ For a separate empty owner workspace use `python -m pulse serve`. Adding a live 
 
 ## Project status
 
-This is a public source preview for local use. No open-source license has been selected yet. Dependencies retain their [own licenses](web/THIRD_PARTY.md). The screenshots and walkthrough use isolated simulated checks.
+This is a Windows release candidate for a trusted single-user PC. No open-source license has been selected yet. Dependencies retain their [own licenses](web/THIRD_PARTY.md). The screenshots and walkthrough use isolated simulated checks.

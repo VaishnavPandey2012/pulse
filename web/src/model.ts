@@ -151,7 +151,7 @@ export function validate(config: Config, hosts: string[]) {
     )
       return "Use a public HTTP or HTTPS URL without credentials, custom ports, a query or a fragment.";
     if (!hosts.includes(url.hostname))
-      return "This host has not been approved. Restart Pulse with --allow-host and the exact hostname.";
+      return "This host has not been approved. Approve the exact hostname in the Pulse window and choose My sites.";
   } catch {
     return "Enter a complete URL, including https:// or http://.";
   }

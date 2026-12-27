@@ -21,6 +21,12 @@ for (const [variant, url] of [
     .join("\n");
   assert.doesNotMatch(js, /\/api\/|Notification settings|Monitor options/);
   assert.match(js, /Skip grace period/);
+  assert.doesNotMatch(js + page, /python -m|Copy demo command/i);
+  assert.ok(
+    js.includes(
+      "https://github.com/VaishnavPandey2012/pulse/releases/download/v0.1.0-rc.1/Pulse-Windows-x64.exe",
+    ),
+  );
   for (const name of [
     "macbook.webp",
     "macbook-front.webp",
