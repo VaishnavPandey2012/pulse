@@ -364,7 +364,7 @@ function Highlights({ film }: { film: () => void }) {
             film();
           }}
         >
-          Watch the film <CirclePlay />
+          Watch the walkthrough <CirclePlay />
         </button>
       </div>
       <div
@@ -651,13 +651,18 @@ function Setup() {
   );
 }
 
-function Film({ close }: { close: () => void }) {
+function Film({ launch, close }: { launch: boolean; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} className="film-modal" aria-label="Pulse walkthrough" onClose={close}>
+    <dialog
+      ref={ref}
+      className="film-modal"
+      aria-label={launch ? "Pulse launch film" : "Pulse walkthrough"}
+      onClose={close}
+    >
       <button
         className="round"
         type="button"
@@ -667,14 +672,19 @@ function Film({ close }: { close: () => void }) {
         <X />
       </button>
       <video
-        src="./media/pulse-walkthrough.mp4"
+        src={launch ? "./media/pulse-launch.mp4" : "./media/pulse-walkthrough.mp4"}
         autoPlay
         playsInline
         controls
         preload="metadata"
-        poster="./media/dashboard-night.png"
+        poster={launch ? "./media/pulse-launch.jpg" : "./media/dashboard-night.png"}
       >
-        <track kind="captions" label="English" srcLang="en" src="./media/pulse-walkthrough.vtt" />
+        <track
+          kind="captions"
+          label="English"
+          srcLang="en"
+          src={launch ? "./media/pulse-launch.vtt" : "./media/pulse-walkthrough.vtt"}
+        />
       </video>
     </dialog>
   );
@@ -687,7 +697,7 @@ export default function Landing() {
     const target = document.getElementById(window.location.hash.slice(1));
     if (target) void document.fonts.ready.then(() => target.scrollIntoView({ behavior: "instant" }));
   }, []);
-  const [film, showFilm] = useState(false);
+  const [film, showFilm] = useState<"launch" | "walkthrough" | null>(null);
   return (
     <div className="launch">
       <a className="launch-skip" href="#main-content">
@@ -707,14 +717,19 @@ export default function Landing() {
                 Pulse compares the revision you deployed to GitHub Pages with the one visitors actually
                 see.
               </p>
-              <a href="#demo" className="launch-cta">
-                Try the demo
-              </a>
+              <div className="hero-actions">
+                <a href="#demo" className="launch-cta">
+                  Try the demo
+                </a>
+                <button type="button" className="film-btn" onClick={() => showFilm("launch")}>
+                  Watch the film <CirclePlay />
+                </button>
+              </div>
             </div>
             <HeroImage />
           </div>
         </section>
-        <Highlights film={() => showFilm(true)} />
+        <Highlights film={() => showFilm("walkthrough")} />
         <Explorer />
         <Demo />
         <Setup />
@@ -742,7 +757,7 @@ export default function Landing() {
           <a href="#overview">Back to top</a>
         </div>
       </footer>
-      {film && <Film close={() => showFilm(false)} />}
+      {film && <Film launch={film === "launch"} close={() => showFilm(null)} />}
     </div>
   );
 }

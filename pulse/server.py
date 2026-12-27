@@ -177,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
             not entry
             and path not in ("/THIRD_PARTY.txt", "/robots.txt")
             and not re.fullmatch(
-                r"/(?:assets/|screenshots/|media/)?[a-zA-Z0-9_.-]+\.(?:js|css|woff2?|svg|png|ico|webp|mp4|vtt)",
+                r"/(?:assets/|screenshots/|media/)?[a-zA-Z0-9_.-]+\.(?:js|css|woff2?|svg|png|jpg|ico|webp|mp4|vtt)",
                 path,
             )
         ):

@@ -8,7 +8,7 @@ Pulse compares a deployment revision with the HTML actually served at a URL. It 
 
 **0.1.0-rc.1** · Built by [Vaishnav Pandey](https://github.com/VaishnavPandey2012) · Python 3.12+ · SQLite · React and TypeScript
 
-[Watch the walkthrough](https://github.com/VaishnavPandey2012/pulse/raw/refs/heads/main/web/public/media/pulse-walkthrough.mp4) · [Read the setup guide](docs/launch/setup.md)
+[Watch the 28-second launch film](https://github.com/VaishnavPandey2012/pulse/raw/refs/heads/main/web/public/media/pulse-launch.mp4) · [See the guided walkthrough](https://github.com/VaishnavPandey2012/pulse/raw/refs/heads/main/web/public/media/pulse-walkthrough.mp4) · [Read the setup guide](docs/launch/setup.md)
 
 Clone the repository and run commands from its root.
 

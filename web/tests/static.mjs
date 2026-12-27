@@ -28,6 +28,9 @@ for (const [variant, url] of [
     "dashboard-night.png",
     "pulse-walkthrough.mp4",
     "pulse-walkthrough.vtt",
+    "pulse-launch.mp4",
+    "pulse-launch.vtt",
+    "pulse-launch.jpg",
   ]) {
     assert.ok(js.includes(`media/${name}`), name);
     assert.ok(existsSync(join(outDir, "media", name)), name);

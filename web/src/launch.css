@@ -276,6 +276,26 @@
   background: var(--coal);
   padding-block: var(--space);
 }
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+@media (max-width: 850px) {
+  .hero-actions {
+    justify-content: center;
+  }
+}
+@media (max-width: 480px) {
+  .hero-actions {
+    column-gap: 16px;
+  }
+  .launch .hero-actions .film-btn {
+    font-size: 15px;
+    gap: 6px;
+  }
+}
 .launch .film-btn {
   color: var(--blue);
   white-space: nowrap;
