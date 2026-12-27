@@ -1,0 +1,16 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/static-dist",
+      "!!**/node_modules",
+      "!!**/.test-build",
+      "!!**/.static-test",
+      "!!**/package-lock.json"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 104 },
+  "linter": { "enabled": true, "rules": { "style": { "noDescendingSpecificity": "off" } } },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

@@ -1,0 +1,146 @@
+:root[data-pulse-theme] {
+  color-scheme: dark;
+  color: #f5f7fa;
+  background: #050609;
+  --green: #83bfff;
+  --ink: #f5f7fa;
+  --muted: #b6c1d1;
+  --line: #303947;
+  --light: #171c24;
+  --teal: #b7d9ff;
+}
+:root[data-pulse-theme="night"] {
+  background: #0b0d11;
+  --sheet: #171b22;
+  --raised: #232934;
+}
+[data-pulse-theme="night"]
+  :is(
+    .panel,
+    dialog,
+    .site-header,
+    .globe,
+    .skip,
+    .numbers,
+    .check-head,
+    .evidence,
+    dialog header,
+    dialog footer,
+    input,
+    select,
+    textarea
+  ) {
+  background-color: var(--sheet);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-pulse-theme="night"]
+  :is(.site-header, .check-head, .numbers, .evidence, dialog header, dialog footer) {
+  background: #10141a;
+}
+[data-pulse-theme="night"] .brand img {
+  content: url("/media/pulse-night.svg");
+}
+[data-pulse-theme="night"]
+  button:not(.clear, .icon, .copy, .demo-cta, .primary, .danger, .worker, nav button, .guide button) {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-pulse-theme="night"] .actions-bar button.icon {
+  background: var(--sheet);
+  border-color: var(--line);
+}
+[data-pulse-theme="night"] :is(button.primary, .demo-cta) {
+  background: var(--green);
+  color: #061324;
+  border-color: var(--green);
+}
+[data-pulse-theme="night"] :is(button.primary, .demo-cta):hover {
+  background: #aad5ff;
+  border-color: #aad5ff;
+}
+[data-pulse-theme="night"]
+  :is(
+    .globe svg,
+    .panel-head h2 svg,
+    .arrow,
+    .copy,
+    .tools .icon,
+    .worker,
+    .hint,
+    .simulated,
+    .guide-track span,
+    .guide p,
+    .guide .demo-controls button
+  ) {
+  color: var(--muted);
+}
+[data-pulse-theme="night"] .count,
+[data-pulse-theme="night"] .warn {
+  background: #33291d;
+  border-color: #695133;
+  color: #ffd59b;
+}
+[data-pulse-theme="night"] :is(.source, .positive) {
+  color: #a3dfbe;
+}
+[data-pulse-theme="night"] .negative {
+  color: #9eceff;
+}
+[data-pulse-theme="night"] .good {
+  background: #203c30;
+  color: #ace7c7;
+  border-color: #366952;
+}
+[data-pulse-theme="night"] :is(.error-text, .bad, .banner, .form-error) {
+  background: #452622;
+  color: #ffb2a1;
+  border-color: #713b32;
+}
+[data-pulse-theme="night"] :is(.neutral, .paused, .simulated, .hint) {
+  background: #242b36;
+  color: #d0d9e8;
+  border-color: #3a4555;
+}
+[data-pulse-theme="night"] .waiting {
+  background: #24344b;
+  color: #accdf9;
+  border-color: #3c5272;
+}
+[data-pulse-theme="night"] .worker span {
+  background: #8bd4ab;
+  box-shadow: 0 0 0 4px #264132;
+}
+[data-pulse-theme="night"] .worker.lost span {
+  background: #ffa385;
+  box-shadow: 0 0 0 4px #55271e;
+}
+[data-pulse-theme="night"] .guide {
+  background:
+    radial-gradient(ellipse at top right, #1a4f8b, transparent 70%),
+    linear-gradient(155deg, #122b49, #0e1828);
+  color: #f5f7fa;
+  border-color: #264c77;
+}
+[data-pulse-theme="night"] .guide::before {
+  background: radial-gradient(#84c4ff80 1px, transparent 1px) 0 0 / 12px 12px;
+}
+[data-pulse-theme="night"] :is(.guide-top span, .guide-track span.active) {
+  color: #c9e4ff;
+}
+[data-pulse-theme="night"] .guide-track span.active::before {
+  background: var(--green);
+}
+[data-pulse-theme="night"] :is(.copy span:not(:empty), .toast) {
+  background: #192c45;
+  color: var(--ink);
+  border: 1px solid #314b6a;
+}
+[data-pulse-theme="night"]
+  :is(summary:hover, details[open] > summary, button.clear:hover, .notification:hover, input, select) {
+  background: var(--raised);
+}
+[data-pulse-theme="night"] :focus-visible {
+  outline-color: #a3d1ff;
+}

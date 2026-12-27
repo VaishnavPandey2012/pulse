@@ -1,0 +1,49 @@
+name: Verify Pulse
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff format --check pulse tests tools
+      - run: ruff check pulse tests tools
+      - run: mypy pulse
+      - run: python -m unittest discover
+      - run: python -m pulse demo --headless
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: pip-audit -r requirements-dev.txt
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: npm --prefix web ci
+      - run: npm --prefix web run lint
+      - run: npm --prefix web test
+      - run: npm --prefix web run build
+      - run: npm --prefix web run licenses
+      - run: npm --prefix web run test:static
+      - run: npm --prefix web audit
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m tools.browser_smoke
+      - run: docker compose config --quiet && docker compose build

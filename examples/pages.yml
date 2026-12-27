@@ -1,0 +1,71 @@
+# Example only. Copy into a reviewed Pages repository after owner approval.
+# This example assumes an npm project emitting dist/ and a vendored pulse/
+# Python package in the site checkout. Only public identifiers belong here.
+name: Publish a revision-stamped site
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/configure-pages@v5
+      - run: npm ci && npm run build
+      - name: Stamp the actual HTML and optional version file
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python -m pulse stamp dist/index.html --revision "$GITHUB_SHA" --version-file dist/revision.txt
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+  verify:
+    # Opt in only after approving this public URL, hostname and runner cost.
+    if: vars.PULSE_URL != '' && vars.PULSE_HOST != ''
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Compare the served homepage with the successful deployment
+        env:
+          TARGET_URL: ${{ vars.PULSE_URL }}
+          APPROVED_HOST: ${{ vars.PULSE_HOST }}
+        run: |
+          python -m pulse check "$TARGET_URL" --allow-host "$APPROVED_HOST" \
+            --expected "$GITHUB_SHA" --wait 120 --json

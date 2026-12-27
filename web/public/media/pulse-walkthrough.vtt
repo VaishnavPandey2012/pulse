@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+The deployment succeeded. Did the site update?
+
+00:00:06.000 --> 00:00:14.000
+HTTP 200. Expected b82f614. Served a17c093.
+
+00:00:14.000 --> 00:00:21.000
+Give the new build time to reach visitors.
+
+00:00:21.000 --> 00:00:30.000
+Two mismatches after grace opened one incident.
+
+00:00:30.000 --> 00:00:38.000
+The timeline records what the server actually returned.
+
+00:00:38.000 --> 00:00:48.000
+Two matching checks confirmed recovery.
+
+00:00:48.000 --> 00:00:55.000
+No marker? The page is reachable, but its revision is unknown.
