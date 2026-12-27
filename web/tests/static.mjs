@@ -35,6 +35,7 @@ for (const [variant, url] of [
     "pulse-walkthrough.mp4",
     "pulse-walkthrough.vtt",
     "pulse-launch.mp4",
+    "pulse-intro.mp4",
     "pulse-launch.vtt",
     "pulse-launch.jpg",
   ]) {

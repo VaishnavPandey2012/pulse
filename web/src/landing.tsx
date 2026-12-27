@@ -12,6 +12,8 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -152,7 +154,7 @@ function Header() {
   return (
     <header className="product-nav">
       <div className="launch-wrap product-nav-inner">
-        <a href="#overview" className="product-lockup">
+        <a href="#intro" className="product-lockup">
           <strong>Pulse</strong>
           <span>Deployment verification</span>
         </a>
@@ -632,6 +634,163 @@ function Setup() {
   );
 }
 
+function Intro({ covered }: { covered: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [ended, setEnded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [requested, request] = useState(false);
+  const [auto, setAuto] = useState(
+    () =>
+      (!location.hash || location.hash === "#intro") &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
+  );
+  const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const active = visible && !covered && !paused && !ended && !failed && (auto || requested);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const reduce = () => {
+      if (preference.matches) {
+        setAuto(false);
+        setPaused(true);
+      }
+    };
+    let onScreen = false;
+    const visibility = () => setVisible(onScreen && !document.hidden);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.intersectionRatio >= 0.6;
+        visibility();
+      },
+      { threshold: [0, 0.6] },
+    );
+    observer.observe(el);
+    document.addEventListener("visibilitychange", visibility);
+    preference.addEventListener("change", reduce);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", visibility);
+      preference.removeEventListener("change", reduce);
+    };
+  }, []);
+
+  useEffect(() => {
+    const movie = video.current;
+    if (!movie) return;
+    if (!active) {
+      movie.pause();
+      return;
+    }
+    let stale = false;
+    if (!movie.hasAttribute("src")) movie.src = "./media/pulse-intro.mp4";
+    movie.play().catch(() => {
+      if (!stale) setPaused(true);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [active]);
+
+  const toggle = () => {
+    const movie = video.current;
+    if (!movie) return;
+    if (playing) {
+      setPaused(true);
+      return;
+    }
+    if (failed) movie.load();
+    if (ended) movie.currentTime = 0;
+    setFailed(false);
+    setEnded(false);
+    setPaused(false);
+    request(true);
+    if (!movie.hasAttribute("src")) movie.src = "./media/pulse-intro.mp4";
+    void movie.play().catch(() => setPaused(true));
+  };
+
+  return (
+    <section id="intro" className="pulse-intro" aria-label="Pulse launch film" ref={stage}>
+      <div className="intro-mobile-title" aria-hidden="true">
+        Know what
+        <br />
+        <em>went live.</em>
+      </div>
+      <video
+        className="intro-picture"
+        ref={video}
+        poster="./media/pulse-launch.jpg"
+        muted={muted}
+        playsInline
+        preload="none"
+        aria-label="Meet Pulse for GitHub Pages, 28 seconds"
+        onPlaying={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onError={() => {
+          setPlaying(false);
+          setFailed(true);
+        }}
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (v.duration)
+            stage.current?.style.setProperty("--played", String(v.currentTime / v.duration));
+        }}
+        onEnded={() => {
+          setPlaying(false);
+          setEnded(true);
+          if (
+            !document.hidden &&
+            window.scrollY < 8 &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
+            document.getElementById("overview")?.scrollIntoView({ behavior: "smooth" });
+          }
+        }}
+      >
+        <track kind="captions" label="English" srcLang="en" src="./media/pulse-launch.vtt" />
+      </video>
+      <div className="intro-controls">
+        <a href="#overview" className="intro-continue">
+          Explore Pulse <ChevronDown aria-hidden="true" />
+        </a>
+        <div className="intro-buttons">
+          <button
+            type="button"
+            aria-label={muted ? "Unmute intro" : "Mute intro"}
+            onClick={() => setMuted(!muted)}
+          >
+            {muted ? <VolumeX /> : <Volume2 />}
+          </button>
+          <button
+            type="button"
+            aria-label={
+              failed ? "Retry intro" : ended ? "Replay intro" : playing ? "Pause intro" : "Play intro"
+            }
+            onClick={toggle}
+          >
+            <svg className="intro-progress" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="22" pathLength="1" />
+            </svg>
+            {ended || failed ? (
+              <RotateCcw />
+            ) : playing ? (
+              <Pause fill="currentColor" />
+            ) : (
+              <Play fill="currentColor" />
+            )}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Film({ launch, close }: { launch: boolean; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -681,13 +840,14 @@ export default function Landing() {
   const [film, showFilm] = useState<"launch" | "walkthrough" | null>(null);
   return (
     <div className="launch">
-      <a className="launch-skip" href="#main-content">
+      <a className="launch-skip" href="#overview">
         Skip to content
       </a>
       <Header />
       <main id="main-content">
+        <Intro covered={film !== null} />
         <section id="overview" className="hero-shot">
-          <div className="launch-wrap hero-inner">
+          <div className="launch-wrap hero-inner reveal">
             <div className="hero-type">
               <h1>
                 <span>Your build passed.</span>Did your site
@@ -735,7 +895,7 @@ export default function Landing() {
         <div className="launch-wrap">
           <span>Pulse by Vaishnav Pandey</span>
           <a href="https://github.com/VaishnavPandey2012/pulse">View on GitHub</a>
-          <a href="#overview">Back to top</a>
+          <a href="#intro">Back to top</a>
         </div>
       </footer>
       {film && <Film launch={film === "launch"} close={() => showFilm(null)} />}
