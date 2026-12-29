@@ -62,6 +62,8 @@ class EvidenceTests(unittest.TestCase):
             f"<script>{tag}</script>",
             f"<textarea>{tag}</textarea>",
             f"<template>{tag}</template>",
+            f"<head></head><body>{tag}</body>",
+            f"<body>{tag}</body>",
             tag + tag,
             '<meta name="pulse-revision" content="a" content="b">',
             '<meta name="pulse-revision" content="secret?key=value">',

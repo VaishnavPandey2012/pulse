@@ -289,17 +289,24 @@ class _Markers(HTMLParser):
         super().__init__()
         self.values: list[str] = []
         self.skip: list[str] = []
+        self.after_head = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in {"template", "noscript", "title", "textarea", "iframe", "xmp"}:
             self.skip.append(tag)
+        if not self.skip and tag == "body":
+            self.after_head = True
         if self.skip or tag != "meta":
             return
         pairs = dict(attrs)
         if any(k == "name" and (v or "").lower() == "pulse-revision" for k, v in attrs):
-            self.values.append((pairs.get("content") or "") if len(attrs) == len(pairs) else "")
+            self.values.append(
+                (pairs.get("content") or "") if not self.after_head and len(attrs) == len(pairs) else ""
+            )
 
     def handle_endtag(self, tag: str) -> None:
+        if not self.skip and tag == "head":
+            self.after_head = True
         if self.skip and self.skip[-1] == tag:
             self.skip.pop()
 
@@ -421,6 +428,9 @@ def check(
             break
         except TimeoutError:
             status, evidence = None, "Request timed out."
+        except socket.gaierror:
+            status, evidence = None, "Direct DNS lookup failed."
+            action = "Check DNS and direct network access. Pulse does not use system proxies."
         except (OSError, http.client.HTTPException):
             status, evidence = None, "Connection, DNS, TLS or HTTP error."
         if attempt == retries or time.monotonic() >= deadline:

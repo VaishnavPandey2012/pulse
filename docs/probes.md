@@ -46,13 +46,25 @@ Use an egress firewall as a second control on any host with unusual routes to in
 
 ## Read-only GitHub source
 
-Choose the exact repository and environment configured by the owner, for example `owner/repository` and `github-pages`. Confirm which workflow builds the published artifact. A branch tip, an Actions success and a Pages deployment can describe different revisions. If deployments are absent or the stamped SHA differs from the deployment SHA by design, use a manual target tied to the actual artifact.
+Choose the exact repository and environment configured by the owner, for example `owner/repository` and `github-pages`. Confirm which workflow builds the published artifact. A branch tip, an Actions success and a Pages deployment can describe different revisions. For full commit markers select **GitHub deployment SHA**. For supported run IDs use the Pages option below. For other marker formats or missing deployment records, use a manual target tied to the actual artifact.
 
 Pulse calls only the fixed HTTPS origin `api.github.com` using GET. Public data can be read without a token when GitHub permits it. For restricted data, provide `PULSE_GITHUB_TOKEN` only to the local service process. Limit a fine-grained token to the one required repository and Deployments read access. Requests never follow API redirects or URLs embedded in payloads. Tokens stay out of monitor URLs, responses and SQLite.
 
 The client requests 20 deployments for the configured environment and inspects up to five distinct matching attempts, examining up to 20 statuses each. It sorts the returned records by creation time and ID. A single lookup has a 12-second network budget. Normally a confirmed success costs two API requests. A pending or failed newer attempt may require extra requests to find the last active success. A rollback is a new deployment ID pointing at an older SHA.
 
 If the API denies access, throttles the client, times out or returns inconsistent data, Pulse reports unknown source state. The HTTP check still runs. A rate-limit response starts an in-memory cooldown using the advertised wait where available. The lookup is bounded and cannot reconstruct all historical deployments. Verify the environment manually if no recent active success is available.
+
+### GitHub Pages build IDs
+
+Choose **HTML marker** and **GitHub Pages build ID**. Enter the repository, its environment (usually `github-pages`) and the workflow filename (for example `deploy.yml`). A private repository needs Actions and Deployments **read** access on that repository. Keep the token in the local process environment. Never enter a token in the dashboard.
+
+The supported workflow uses a job named `build` that stamps `pages-<GITHUB_RUN_NUMBER>-<GITHUB_RUN_ATTEMPT>` into the HTML, followed by a job named `deploy` that publishes that artifact. Scheduled builds can reuse a commit. Pulse matches the successful deployment to one completed run for the configured workflow and commit, then checks the deployment job timing. The GitHub log link contributes identifiers only. The client never follows it.
+
+Pulse looks at up to ten successful runs and up to three job attempts with a maximum of 30 jobs per attempt in a 24-second lookup budget. On a deploy-only retry, the build attempt determines the expected marker. Missing permissions, unsupported workflows, conflicting job records and ambiguous runs leave verification unknown. The HTML never supplies the expected ID. Keep a manual source for custom job names or other artifact conventions.
+
+Existing monitors keep their selected source. If a SHA monitor observes a Pages run marker, Pulse asks you to change the source before opening a mismatch incident. Edit the monitor and select the Pages option to enable automatic matching. The build number must come from the same workflow each time.
+
+References — [workflow runs](https://docs.github.com/en/rest/actions/workflow-runs) and [jobs by attempt](https://docs.github.com/en/rest/actions/workflow-jobs).
 
 ## Manual audit
 

@@ -37,7 +37,8 @@ export function Setup({ monitor, settings, save, busy, error, close }: FormProps
   const [form, set] = useState(() => configOf(monitor ?? defaultConfig));
   const [step, next] = useState(1);
   const [problem, report] = useState("");
-  const [github, source] = useState(Boolean(form.repo));
+  const [kind, source] = useState(form.pages_workflow ? "pages" : form.repo ? "github" : "manual");
+  const github = kind !== "manual";
   function patch(data: Partial<Config>) {
     set({ ...form, ...data });
     report("");
@@ -110,8 +111,8 @@ export function Setup({ monitor, settings, save, busy, error, close }: FormProps
                 <select
                   value={form.mode}
                   onChange={(e) => {
-                    patch({ mode: e.target.value as Mode, repo: "", expected: "" });
-                    source(false);
+                    patch({ mode: e.target.value as Mode, repo: "", pages_workflow: "", expected: "" });
+                    source("manual");
                   }}
                 >
                   {Object.entries(modeTitles).map(([key, value]) => (
@@ -135,16 +136,38 @@ export function Setup({ monitor, settings, save, busy, error, close }: FormProps
                 <label>
                   Deployment source
                   <select
-                    value={github ? "github" : "manual"}
+                    value={kind}
                     onChange={(e) => {
-                      source(e.target.value === "github");
-                      patch({ repo: "", expected: "" });
+                      source(e.target.value);
+                      patch({
+                        repo: e.target.value === "manual" ? "" : form.repo,
+                        expected: "",
+                        pages_workflow: e.target.value === "pages" ? "deploy.yml" : "",
+                      });
                     }}
                   >
                     <option value="manual">Manual revision</option>
-                    <option value="github">GitHub deployments</option>
+                    <option value="github">GitHub deployment SHA</option>
+                    {form.mode === "marker" && <option value="pages">GitHub Pages build ID</option>}
                   </select>
                 </label>
+              )}
+              {revision && kind === "pages" && (
+                <>
+                  <label>
+                    Workflow filename
+                    <input
+                      required
+                      maxLength={104}
+                      value={form.pages_workflow}
+                      onChange={(e) => patch({ pages_workflow: e.target.value })}
+                    />
+                  </label>
+                  <p className="hint">
+                    For pages-RUN-ATTEMPT markers, with jobs named build and deploy. Requires read
+                    access to Actions and Deployments.
+                  </p>
+                </>
               )}
               {revision && github ? (
                 <div className="two">

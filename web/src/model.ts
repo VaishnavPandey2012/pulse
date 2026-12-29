@@ -26,6 +26,7 @@ export interface Config {
   expected: string;
   mode: Mode;
   repo: string;
+  pages_workflow: string;
   environment: string;
   interval_s: number;
   grace_s: number;
@@ -89,6 +90,7 @@ export const defaultConfig: Config = {
   expected: "",
   mode: "marker",
   repo: "",
+  pages_workflow: "",
   environment: "github-pages",
   interval_s: 300,
   grace_s: 600,
@@ -160,6 +162,13 @@ export function validate(config: Config, hosts: string[]) {
     return config.expected.trim() && config.expected.length <= 160
       ? ""
       : "Enter the exact text to find, up to 160 characters.";
+  if (
+    config.pages_workflow &&
+    (config.mode !== "marker" ||
+      !config.repo ||
+      !/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\.ya?ml$/.test(config.pages_workflow))
+  )
+    return "Use a workflow filename such as deploy.yml for the HTML marker.";
   if (config.repo)
     return /^[\w.-]+\/[\w.-]+$/.test(config.repo) && config.environment.trim()
       ? ""
@@ -173,6 +182,7 @@ export function configOf(m: Config): Config {
   for (const key of Object.keys(c) as (keyof Config)[]) Object.assign(c, { [key]: m[key] });
   const revision = c.mode === "marker" || c.mode === "file";
   if (!revision) c.repo = "";
+  if (!c.repo || c.mode !== "marker") c.pages_workflow = "";
   if (c.mode === "health" || c.repo) c.expected = "";
   return c;
 }

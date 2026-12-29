@@ -269,3 +269,47 @@ class ServiceTests(unittest.TestCase):
         ]:
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.app.create(TARGET | {field: value})
+
+    def test_pages_id_monitor_source_and_legacy_upgrade(self):
+        mid = self.app.create(TARGET | {"repo": "org/site"})
+        with self.store.transaction() as db:
+            db.execute("UPDATE monitors SET config=json_remove(config,'$.pages_workflow')")
+        self.assertEqual(self.current()["pages_workflow"], "")
+        source = dict(id=5, state="success", revision="a" * 40, deployed_at=utc(), detail="source")
+        body = b'<head><meta name="pulse-revision" content="pages-7-1"></head>'
+        response = probe.Response(TARGET["url"], 200, {"content-type": "text/html"}, body)
+        with (
+            patch("pulse.service.github.latest", return_value=source) as latest,
+            patch.object(probe, "fetch", return_value=response),
+        ):
+            for _ in range(2):
+                self.assertEqual(self.app.run(mid)["verdict"], "unverified")
+            self.assertFalse(self.current()["incidents"])
+            self.app.edit(mid, {"pages_workflow": "deploy.yml"})
+            self.assertEqual(self.current()["expected"], "")
+            source.update(revision="pages-7-1")
+            self.assertEqual(self.app.run(mid)["verdict"], "verified")
+            self.assertEqual(latest.call_args.kwargs["pages_workflow"], "deploy.yml")
+            source.update(id=6, revision="pages-8-1")
+            for _ in range(2):
+                self.assertEqual(self.app.run(mid)["verdict"], "mismatch")
+            self.assertEqual(len(self.current()["incidents"]), 1)
+            source.update(id=0, state="unknown", revision=None)
+            self.assertEqual(self.app.run(mid)["verdict"], "unverified")
+            self.assertIsNone(self.current()["incidents"][0]["closed_at"])
+
+    def test_pages_workflow_requires_marker_and_repo(self):
+        for change in (
+            {},
+            {"repo": "org/site", "mode": "file"},
+            {"repo": "org/site", "pages_workflow": "../deploy.yml"},
+        ):
+            with self.assertRaises(ValueError):
+                self.app.create(TARGET | {"pages_workflow": "deploy.yml"} | change)
+
+    @unittest.skipIf(os.name == "nt", "Unix permissions")
+    def test_database_and_backup_are_private(self):
+        backup = self.file.with_suffix(".copy")
+        self.store.backup(backup)
+        for f in (self.file, backup):
+            self.assertEqual(f.stat().st_mode & 0o077, 0)
