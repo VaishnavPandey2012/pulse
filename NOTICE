@@ -1,0 +1,11 @@
+Pulse
+Copyright 2026 Vaishnav Pandey
+SPDX-License-Identifier: AGPL-3.0-only
+
+This program is free software under the GNU Affero General Public License
+version 3 only. It comes without any warranty, including merchantability
+or fitness for a particular purpose. See LICENSE.
+
+Source: https://github.com/VaishnavPandey2012/pulse
+Third-party dependencies and fonts retain their licenses. See web/THIRD_PARTY.md
+and the THIRD_PARTY.txt file in the compiled user interface.

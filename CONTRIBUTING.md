@@ -1,6 +1,6 @@
 # Contributing to Pulse
 
-Bug reports with synthetic examples are welcome. Code contributions are on hold pending a license choice. Reproduce a real deployment question with simulated input and a small regression test. Keep the dashboard usable without SMTP or GitHub. Avoid network requests in tests.
+Bug reports with synthetic examples are welcome. Contribute only code you have the right to offer under [AGPL-3.0-only](LICENSE). By submitting a patch you agree to license it on those terms. Credit third-party work, preserve notices and document compatibility. Operators of modified network versions must prominently offer remote users the corresponding source for the running version at no charge. Include build and installation scripts. Never include secrets, databases or private configuration. Reproduce a real deployment question with simulated input and a small regression test. Keep the dashboard usable without SMTP or GitHub. Avoid network requests in tests.
 
 ## Local checks
 

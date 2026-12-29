@@ -32,4 +32,4 @@ Pulse compares a deployment revision with the HTML actually served at a URL. It 
 
 ## Project status
 
-This is a Windows release candidate for a trusted single-user PC. No open-source license has been selected yet. Dependencies retain their [own licenses](web/THIRD_PARTY.md). The screenshots and walkthrough use isolated simulated checks.
+This is a Windows release candidate for a trusted single-user PC. First-party source in this branch is licensed under [AGPL-3.0-only](LICENSE). See [the service plan](docs/v2/plan.md) for the separate Pulse 2.0 preview. Dependencies retain their [own licenses](web/THIRD_PARTY.md). The screenshots and walkthrough use isolated simulated checks.
