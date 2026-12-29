@@ -1,4 +1,5 @@
-# No third-party Python runtime dependencies.
+# Desktop runtime remains stdlib only.
+-r requirements-service.txt
 mypy==2.5.0
 ruff==0.17.8
 playwright==1.66.1

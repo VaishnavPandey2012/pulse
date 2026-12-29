@@ -20,3 +20,5 @@ The five base commits identify Vaishnav Pandey. No license file existed. With th
 4. Measure a seven-day 50-site fixture and a wall-clock canary. Package matching source and notices. Keep enrollment closed where cost, ownership, isolation, recovery, runner health or quota headroom is uncertain. Never publish the desktop API. Never use CI for recurring probes.
 
 See [architecture and threats](architecture.md) and [capacity](capacity.md).
+
+First feature commit [35b17a2](https://github.com/VaishnavPandey2012/pulse/commit/35b17a222f5ded6e64325c4ef611fc0bcadad209) records the license and deployment decision. The service uses Flask and Waitress with a separate Python environment. Installation of the desktop runtime stays dependency free.

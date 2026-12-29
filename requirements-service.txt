@@ -1,0 +1,4 @@
+Flask>=3.1,<4
+waitress>=3.0.2,<4
+dnspython>=2.8,<3
+idna>=3.15,<4
