@@ -1,6 +1,7 @@
 """Small transactional repository. Network I/O is always outside the write lock."""
 
 import json
+import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -10,13 +11,21 @@ from threading import RLock
 from .decision import Record, offset, utc
 
 
+def private_create(path: Path) -> int:
+    """Reserve a new owner-only file before writing any local monitoring data."""
+    return os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+
+
 class Store:
     def __init__(self, path: Path):
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not path.exists():
+            os.close(private_create(path))
         self.path = path
         self.lock = RLock()
         self.db = sqlite3.connect(path, check_same_thread=False, timeout=5)
         self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA trusted_schema=OFF")
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA journal_mode=WAL")
         migrations = sorted(Path(__file__).with_name("migrations").glob("*.sql"))
@@ -51,7 +60,7 @@ class Store:
             if row is None:
                 raise ValueError("Monitor not found.")
             return dict(
-                json.loads(row["config"]),
+                {"pages_workflow": ""} | json.loads(row["config"]),
                 id=mid,
                 next_check=row["next_check"],
                 generation=row["generation"],
@@ -109,8 +118,7 @@ class Store:
         if target.exists():
             raise ValueError("Choose a new backup path.")
         with self.lock:
-            with target.open("xb"):
-                pass
+            os.close(private_create(target))
             copy = sqlite3.connect(target)
             try:
                 self.db.backup(copy)

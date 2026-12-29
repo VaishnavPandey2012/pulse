@@ -71,6 +71,7 @@ class OwnerServer(ThreadingHTTPServer):
         super().__init__((bind, port), Handler)
         self.host = f"127.0.0.1:{self.server_port}"
         self.url = f"http://{self.host}"
+        self.cookie_name = f"pulse_{self.server_port}"
 
     def process_request(self, request: Any, client_address: Any) -> None:
         if not self.slots.acquire(blocking=False):
@@ -133,6 +134,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.send_header("X-Robots-Tag", "noindex, nofollow")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header(
@@ -141,7 +145,8 @@ class Handler(BaseHTTPRequestHandler):
         )
         if bootstrap:
             self.send_header(
-                "Set-Cookie", f"pulse={self.server.session}; HttpOnly; SameSite=Strict; Path=/"
+                "Set-Cookie",
+                f"{self.server.cookie_name}={self.server.session}; HttpOnly; SameSite=Strict; Path=/api/",
             )
         self.end_headers()
         self.wfile.write(content)
@@ -151,9 +156,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def owner(self) -> bool:
         try:
-            cookie = SimpleCookie(self.headers.get("Cookie", "")).get("pulse")
+            cookies = self.headers.get_all("Cookie", [])
+            if len(cookies) != 1 or self.headers.get_all("Sec-Fetch-Site", ["same-origin"]) != [
+                "same-origin"
+            ]:
+                return False
+            name = self.server.cookie_name
+            if sum(part.partition("=")[0].strip() == name for part in cookies[0].split(";")) != 1:
+                return False
+            cookie = SimpleCookie(cookies[0]).get(name)
             return cookie is not None and secrets.compare_digest(cookie.value, self.server.session)
-        except (CookieError, TypeError):
+        except (CookieError, TypeError, ValueError):
             return False
 
     def do_GET(self) -> None:
@@ -202,8 +215,9 @@ class Handler(BaseHTTPRequestHandler):
         if (
             not self.valid_host()
             or not self.owner()
-            or self.headers.get("Origin") != self.server.url
-            or self.headers.get("X-Pulse") != "1"
+            or self.headers.get_all("Origin") != [self.server.url]
+            or self.headers.get_all("X-Pulse") != ["1"]
+            or len(self.headers.get_all("Content-Type", [])) != 1
             or self.headers.get_content_type() != "application/json"
         ):
             return self.reply(403, {"error": "Invalid local session or origin. Reload the dashboard."})
@@ -218,10 +232,20 @@ class Handler(BaseHTTPRequestHandler):
         if limited:
             return self.reply(429, {"error": "Wait a minute before retrying."})
         try:
-            length = int(self.headers.get("Content-Length", "-1"))
-            if not 1 <= length <= 8192 or self.headers.get("Transfer-Encoding"):
+            lengths = self.headers.get_all("Content-Length", [])
+            if (
+                len(lengths) != 1
+                or not re.fullmatch("[1-9][0-9]{0,3}", lengths[0])
+                or "Transfer-Encoding" in self.headers
+            ):
+                return self.reply(400, {"error": "Provide one explicit JSON body length."})
+            length = int(lengths[0])
+            if length > 8192:
                 return self.reply(413, {"error": "Provide a JSON object up to 8 KiB."})
-            body = json.loads(self.rfile.read(length))
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                return self.reply(400, {"error": "Incomplete request."})
+            body = json.loads(raw)
             if not isinstance(body, dict):
                 raise TypeError()
             dispatch(self.server.service, self.path, body)

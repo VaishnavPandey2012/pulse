@@ -17,7 +17,7 @@ from .decision import Record, utc
 from .server import WEB, serve
 from .service import DEMO_REV, Service, validate
 from .stamp import stamp
-from .store import Store
+from .store import Store, private_create
 from .views import snapshot
 
 CODES = {"verified": 0, "mismatch": 1, "unverified": 3, "unreachable": 4, "pending": 5}
@@ -206,6 +206,7 @@ def main() -> int:
 
         source = sqlite3.connect(args.file.resolve().as_uri() + "?mode=ro", uri=True)
         try:
+            source.execute("PRAGMA trusted_schema=OFF")
             if (
                 source.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
                 or not source.execute(
@@ -213,8 +214,7 @@ def main() -> int:
                 ).fetchone()
             ):
                 raise ValueError("Invalid backup.")
-            with db.open("xb"):
-                pass
+            os.close(private_create(db))
             dest = sqlite3.connect(db)
             try:
                 source.backup(dest)
@@ -233,7 +233,7 @@ def main() -> int:
             if args.command == "backup":
                 store.backup(args.file)
             elif args.command == "export":
-                with args.file.open("x", encoding="utf8") as output:
+                with os.fdopen(private_create(args.file), "w", encoding="utf8") as output:
                     json.dump(store.export(), output, indent=2)
             elif args.command == "cleanup":
                 print(f"Removed {store.cleanup()} expired observations.")

@@ -102,3 +102,13 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(self.request("/api/state")["monitors"][0]["incidents"][0]["closed_at"])
         self.request(path + "delete", {}, code=400)
         self.assertFalse(self.request(path + "delete", {"confirm": True})["monitors"])
+
+    def test_session_scope_and_request_metadata(self):
+        self.request("/")
+        session = self.headers["Cookie"]
+        self.assertTrue(session.startswith(f"pulse_{self.server.server_port}="))
+        self.request("/api/state", code=403, Cookie=session + "; " + session)
+        self.request("/api/state", code=403, **{"Sec-Fetch-Site": "cross-site"})
+        self.request("/api/state", **{"Sec-Fetch-Site": "same-origin"})
+        self.request("/api/demo", {}, code=400, **{"Content-Length": "00"})
+        self.assertEqual(self.request("/api/state")["monitors"], [])

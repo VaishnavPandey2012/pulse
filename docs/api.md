@@ -42,6 +42,8 @@ Example create body for an explicitly authorized site. Supply a repository in ow
 }
 ```
 
+For a GitHub Pages build ID, set `mode` to `marker`, supply `repo` and `environment`, and set `pages_workflow` to a filename such as `deploy.yml`. An empty or omitted workflow on creation preserves SHA matching for GitHub monitors. Set the field back to an empty string when switching away from the Pages source. See [supported workflow conventions](probes.md#github-pages-build-ids).
+
 All successful mutations return the updated state. Errors return an error string and HTTP 400, 403, 404, 413, 429 or 500. Timestamps are UTC ISO 8601. An example of the core check fields follows.
 
 ```json

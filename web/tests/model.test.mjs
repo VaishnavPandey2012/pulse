@@ -76,3 +76,14 @@ test("owner mutations send only the same-origin JSON contract", async (t) => {
   assert.equal(options.method, "POST");
   assert.equal(options.body, "{}");
 });
+
+test("Pages workflow is scoped to GitHub marker monitors", () => {
+  const pages = { ...config, pages_workflow: "deploy.yml", repo: "owner/site" };
+  assert.equal(validate(pages, approved), "");
+  assert.equal(configOf(pages).expected, "");
+  assert.equal(configOf({ ...pages, repo: "" }).pages_workflow, "");
+  assert.equal(configOf({ ...pages, mode: "file" }).pages_workflow, "");
+  for (const pages_workflow of ["../actions.yml", "path/file.yml", "file.yml?test"]) {
+    assert.ok(validate({ ...pages, pages_workflow }, approved));
+  }
+});

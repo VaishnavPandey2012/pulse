@@ -15,6 +15,7 @@ DEFAULTS: Record = dict(
     mode="marker",
     expected="",
     repo="",
+    pages_workflow="",
     environment="github-pages",
     interval_s=300,
     grace_s=600,
@@ -44,7 +45,7 @@ def validate(fields: Record, hosts: list[str]) -> Record:
             raise ValueError(f"{k} must be an integer from {lo} to {hi}.")
     if type(m["public"]) is not bool:
         raise ValueError("Choose whether to share the name and summary.")
-    for k in ("name", "url", "expected", "repo", "mode", "environment"):
+    for k in ("name", "url", "expected", "repo", "mode", "environment", "pages_workflow"):
         if not isinstance(m[k], str) or not m[k].isprintable() or m[k] != m[k].strip():
             raise ValueError(f"Invalid {k}.")
     if not (1 <= len(m["name"]) <= 60):
@@ -56,6 +57,12 @@ def validate(fields: Record, hosts: list[str]) -> Record:
         raise ValueError("Unknown verification mode.")
     if not re.fullmatch(r"[A-Za-z0-9_. -]{1,64}", m["environment"]):
         raise ValueError("Invalid deployment environment.")
+    if m["pages_workflow"] and (
+        not m["repo"] or m["mode"] != "marker" or not github.WORKFLOW.fullmatch(m["pages_workflow"])
+    ):
+        raise ValueError(
+            "Use a GitHub repository, HTML marker and workflow filename such as deploy.yml."
+        )
     if m["repo"]:
         github.validate(m["repo"], m["environment"])
         if not re.fullmatch(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}", m["repo"]) or m["mode"] not in (
@@ -123,12 +130,10 @@ class Service:
             if m["demo"]:
                 raise ValueError("Use the simulation controls.")
             merged = validate({k: m[k] for k in DEFAULTS} | fields, self.hosts)
-            if merged["repo"] and (merged["repo"], merged["environment"]) == (
-                m["repo"],
-                m["environment"],
-            ):
+            keys = ("repo", "environment", "pages_workflow")
+            if merged["repo"] and all(merged[k] == m[k] for k in keys):
                 merged["expected"] = m["expected"]
-            if any(merged[k] != m[k] for k in ("url", "mode", "expected", "repo", "environment")):
+            if any(merged[k] != m[k] for k in ("url", "mode", "expected", *keys)):
                 m.update(
                     last_verified=None,
                     bad=0,
@@ -229,7 +234,12 @@ class Service:
             source = None
             expected = m["expected"]
             if m["repo"]:
-                source = github.latest(m["repo"], m["environment"], os.getenv("PULSE_GITHUB_TOKEN"))
+                source = github.latest(
+                    m["repo"],
+                    m["environment"],
+                    os.getenv("PULSE_GITHUB_TOKEN"),
+                    pages_workflow=m["pages_workflow"],
+                )
                 if source["id"] > m["source_id"] and source["revision"]:
                     expected = source["revision"]
             result = probe.check(
@@ -241,6 +251,16 @@ class Service:
                 retries=m["retries"],
                 fixture=m["fixture"],
             )
+            if (
+                m["repo"]
+                and not m["pages_workflow"]
+                and m["mode"] == "marker"
+                and github.PAGES_ID.fullmatch(result.get("observed") or "")
+            ):
+                result.update(
+                    verdict="unverified",
+                    action="Choose GitHub Pages build ID and enter the publishing workflow filename.",
+                )
             when = at or utc()
             with self.store.transaction():
                 live = self.store.get(mid)
