@@ -1,3 +1,5 @@
+For the portable Pulse 2.0 service see [the v2 security policy](v2/SECURITY.md). The following notes cover the original local edition.
+
 # Pulse security policy
 
 Run Pulse on a trusted single-owner machine. All local processes are in the trust boundary. Do not expose the API to a LAN, a tunnel or the public Internet. The Docker network also needs to be trusted. Never share your database, environment, mail captures or raw exports in public.

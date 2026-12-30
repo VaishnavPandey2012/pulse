@@ -1,6 +1,6 @@
 # Contributing to Pulse
 
-Bug reports with synthetic examples are welcome. Code contributions are on hold pending a license choice. Reproduce a real deployment question with simulated input and a small regression test. Keep the dashboard usable without SMTP or GitHub. Avoid network requests in tests.
+For Pulse 2.0 see [the v2 contributor guide](v2/CONTRIBUTING.md) and [license scope](v2/NOTICE). The following guidance covers the earlier root application. Bug reports with synthetic examples are welcome. Code contributions to the older edition remain on hold. Reproduce a real deployment question with simulated input and a small regression test. Keep the dashboard usable without SMTP or GitHub. Avoid network requests in tests.
 
 ## Local checks
 

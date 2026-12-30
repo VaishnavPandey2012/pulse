@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Privacy and acceptable use{% endblock %}
+{% block content %}
+<article class="panel narrow pad stack">
+  <h1>Privacy and acceptable use</h1>
+  <h2>What this instance keeps</h2>
+  <p>The operator stores your username, password and recovery code hashes, sessions, URLs, ownership records and monitoring configuration on the host. Pulse keeps selected check and audit evidence, incidents and notification records. It uses essential session and security cookies. Analytics are off.</p>
+  <p>Checks run while the host and its worker are online. The host supplies storage, network traffic and electricity. The site you monitor and DNS resolvers may see requests from that host.</p>
+  <h2>What others can see</h2>
+  <p>Status pages are off by default. When you publish one, anyone with the link can see its service name, availability, observation time, coverage and selected incidents. Revoking the link cannot erase copies others made.</p>
+  <h2>Retention and deletion</h2>
+  <p>The default history window is seven days. Active incidents, findings and configuration can remain longer. Export your data or delete your account in Settings. Operators must rotate private backups within seven days and keep deleted accounts out of restored data. Delete your own exports separately.</p>
+  <h2>Acceptable use</h2>
+  <p>Use Pulse only on public pages you own or have permission to monitor. Don’t test other people’s systems, bypass access controls, submit sensitive data, evade quotas or use Pulse for bulk traffic.</p>
+  <h2>Report abuse or a privacy concern</h2>
+  <p>Contact this instance’s operator privately through the channel that provided your copy or access link. Include the affected hostname and approximate UTC time. Never send passwords, recovery codes, verification tokens or raw reports.</p>
+</article>
+{% endblock %}

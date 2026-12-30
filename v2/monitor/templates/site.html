@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ site.host }}{% endblock %}
+{% block content %}
+<div class="page-head between">
+  <div class="stack tight">
+    <a class="back" href="/">← My sites</a>
+    <div class="inline">
+      <h1>{{ site.host }}</h1>
+      {% include "health.html" with health=stats.health %}
+      {% if site.verified_at and site.expected and latest.expected == site.expected %}
+        <a class="badge {{ latest.freshness }}" href="#release">Release · {{ latest.freshness|capfirst }}</a>
+      {% endif %}
+    </div>
+    <p class="mono">{{ site.url }}</p>
+  </div>
+  {% if site.verified_at %}
+    <div class="inline">
+      {% if site.paused %}
+        <form method="post" action="/sites/{{ site.pk }}/resume/">{% csrf_token %}<button class="primary">Resume checks</button></form>
+      {% else %}
+        <form method="post" action="/sites/{{ site.pk }}/pause/">{% csrf_token %}<button><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>Pause checks</button></form>
+        <form method="post" action="/sites/{{ site.pk }}/recheck/">{% csrf_token %}<button class="primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 10-1 7M20 4v6h-6"/></svg>Check now</button></form>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% if not site.verified_at %}
+  {% include "verify.html" %}
+{% else %}
+  {% if site.paused %}
+    <p class="notice warn">Monitoring is paused. Results below are historical.</p>
+  {% elif pending or not latest %}
+    <p class="notice info" role="status">{% if latest %}Recheck pending.{% else %}Waiting for the first observation.{% endif %} <a href="/sites/{{ site.pk }}/">Refresh results</a></p>
+  {% elif stats.health == 'unknown' %}
+    <p class="notice warn">Current availability is unknown. Check the last observation time and worker heartbeat before treating this as an outage.</p>
+  {% endif %}
+  <nav class="jump" aria-label="Site sections">
+    <a href="#findings">Findings</a>
+    <a href="#history">History</a>
+    <a href="#release">Release</a>
+    <a href="#audits">Audits</a>
+    <a href="#incidents">Incidents</a>
+    <a href="#sharing">Status page</a>
+  </nav>
+  <section class="panel pad stack summary" aria-label="Latest results">
+    <dl class="metrics">
+      <div>
+        <dt>Latest HTTP result</dt>
+        <dd>{% if latest.status %}HTTP {{ latest.status }}{% else %}No response{% endif %}</dd>
+        <dd class="small">{% include "time.html" with at=latest.at empty="Awaiting a check" %}</dd>
+      </div>
+      <div><dt>Response time</dt><dd>{% if latest.ms != None %}{{ latest.ms }} ms{% else %}—{% endif %}</dd><dd class="small">Network request only</dd></div>
+      <div>
+        <dt>Availability · 7 days</dt><dd>{% include "percent.html" with value=stats.availability %}</dd>
+        <dd class="small">{{ stats.successful }} of {{ stats.eligible }} eligible checks</dd>
+      </div>
+      <div>
+        <dt>Coverage · 7 days</dt><dd>{% include "percent.html" with value=stats.coverage %}</dd>
+        <dd class="small">{{ stats.expected }} expected slot{{ stats.expected|pluralize }} · {{ stats.gaps }} gap{{ stats.gaps|pluralize }}</dd>
+      </div>
+    </dl>
+    {% if latest.error %}<p class="notice warn">{{ latest.error }}</p>{% endif %}
+    <figure class="plot" hidden>
+      <figcaption class="between">Response time · UTC <span class="readout"></span></figcaption>
+      <svg aria-hidden="true" preserveAspectRatio="none">
+        <defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#64f9d0" stop-opacity=".32"/><stop offset="1" stop-color="#5debdc" stop-opacity=".01"/></linearGradient></defs>
+      </svg>
+      <div class="axis" aria-hidden="true"></div>
+      <span class="sr">Read all response times in the history table. Missing responses leave gaps.</span>
+    </figure>
+  </section>
+  <div class="workspace">
+    <div class="stack">
+      {% include "findings.html" %}
+      {% include "history.html" %}
+      {% include "audits.html" %}
+      <section class="panel" id="incidents">
+        <div class="panel-head"><h2>Incidents</h2></div>
+        {% for incident in incidents %}
+          <div class="row stack tight">
+            {% include "incident.html" %}
+            {% if incident.kind == "availability" %}
+              <form method="post" action="/sites/{{ site.pk }}/share/">
+                {% csrf_token %}
+                <input type="hidden" name="incident" value="{{ incident.pk }}">
+                <button class="compact">{% if incident.shared %}Remove from status page{% else %}Include on status page{% endif %}</button>
+              </form>
+            {% endif %}
+          </div>
+        {% empty %}<p class="row">No incidents recorded in this window.</p>{% endfor %}
+        <p class="row small">Two consecutive scheduled failures open an incident. Two matching successes close it. The times show when Pulse detected each change.</p>
+      </section>
+      {% include "alerts.html" %}
+    </div>
+    <aside class="stack" aria-label="Monitoring settings">
+      {% include "release.html" %}
+      <section class="panel" id="sharing">
+        <div class="panel-head"><h2>Public status page</h2><span class="badge {% if site.public_key %}up{% endif %}">{% if site.public_key %}Published{% else %}Off{% endif %}</span></div>
+        <div class="pad stack">
+          {% if site.public_key %}
+            <a href="{{ public_url }}">View published page ↗</a>
+            {% include "copy.html" with label="status link" value=public_url absolute=True %}
+            <form method="post" action="/sites/{{ site.pk }}/revoke/">{% csrf_token %}<button class="danger">Revoke page</button></form>
+          {% endif %}
+          <form class="stack" method="get" action="/sites/{{ site.pk }}/preview/">
+            <label>Service name<input name="name" value="{{ site.public_name|default:'My service' }}" required maxlength="60" aria-describedby="sharing-help"></label>
+            <p class="help" id="sharing-help">Only share a public name. Anyone with the link can see availability, observation time, coverage and the <a href="#incidents">incidents you select</a>.</p>
+            <button>Preview status page</button>
+          </form>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Check schedule</h2></div>
+        <div class="pad stack">
+          <dl class="stack tight">
+            <div><dt>Next availability check</dt><dd>{% include "time.html" with at=site.next_due empty="Not scheduled" %}</dd></div>
+            <div><dt>Next lightweight audit</dt><dd>{% include "time.html" with at=site.next_audit empty="Not scheduled" %}</dd></div>
+            <div><dt>Ownership confirmed</dt><dd>{% include "time.html" with at=site.verified_at %}</dd></div>
+          </dl>
+          <p class="small">Keep your {% if site.proof_method == "dns" %}DNS record{% else %}verification file{% endif %} in place. Checks pause if Pulse loses proof of ownership.</p>
+        </div>
+      </section>
+      {% include "manage.html" %}
+    </aside>
+  </div>
+{% endif %}
+{% endblock %}

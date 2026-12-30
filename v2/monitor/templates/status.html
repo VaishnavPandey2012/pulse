@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ public.name }} status{% endblock %}
+{% block content %}
+<div class="narrow stack">
+  {% if preview %}
+    <section class="panel pad stack">
+      <h2>Preview status page</h2>
+      <p>Review the details below. Publishing makes this information available to anyone with the link.</p>
+      <div class="between">
+        <a href="/sites/{{ site.pk }}/#sharing">Back to settings</a>
+        <form method="post" action="/sites/{{ site.pk }}/publish/">
+          {% csrf_token %}
+          <input type="hidden" name="name" value="{{ public.name }}">
+          <button class="primary">Publish status</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+  <section class="panel pad stack">
+    <p class="kicker">Service status</p>
+    <div class="between"><h1>{{ public.name }}</h1>{% include "health.html" with health=public.health %}</div>
+    <dl class="comparison">
+      <div><dt>Last observation · UTC</dt><dd>{% include "time.html" with at=public.last_at empty="No observations" %}</dd></div>
+      <div><dt>Check coverage · 7 days</dt><dd>{% include "percent.html" with value=public.coverage %}</dd></div>
+    </dl>
+    <p class="small">Coverage shows how many scheduled checks produced a usable result. Gaps leave availability unknown.</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Shared incidents</h2></div>
+    {% for incident in public.incidents %}
+      <div class="row stack tight">{% include "incident.html" %}</div>
+    {% empty %}
+      <p class="row">No incidents have been shared.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

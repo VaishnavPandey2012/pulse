@@ -1,0 +1,44 @@
+<section class="panel" id="audits">
+  <div class="panel-head"><h2>Audit history</h2></div>
+  <p class="row small">Daily lightweight audits inspect this page’s HTML. Imported Lighthouse results are user-supplied lab measurements. They don’t represent real visitors.</p>
+  {% for audit in audits %}
+    <details class="row">
+      <summary>{% if audit.kind == 'lab' %}Lighthouse · User supplied{% elif audit.kind == 'release' %}Release change{% else %}Page audit{% endif %} · {% include "time.html" with at=audit.at %}</summary>
+      {% if audit.kind == "release" %}
+        <p>{% if audit.results.rollback %}Intentional rollback{% else %}Expected revision{% endif %} · <code>{{ audit.results.expected|default:"Comparison disabled" }}</code></p>
+      {% elif audit.kind == "lab" %}
+        {% with lab=audit.results %}
+          <p>Version {{ lab.version }} · {{ lab.browser }} · {{ lab.device }} · {{ lab.at }}</p>
+          <p class="small">{{ lab.conditions }}</p>
+          <dl class="comparison">
+            <div><dt>Performance score</dt><dd>{{ lab.performance|default_if_none:"Unavailable" }}</dd></div>
+            <div><dt>Largest contentful paint (ms)</dt><dd>{{ lab.lcp_ms|default_if_none:"Unavailable" }}</dd></div>
+            <div><dt>Cumulative layout shift</dt><dd>{{ lab.cls|default_if_none:"Unavailable" }}</dd></div>
+            <div><dt>Total blocking time (ms)</dt><dd>{{ lab.tbt_ms|default_if_none:"Unavailable" }}</dd></div>
+          </dl>
+        {% endwith %}
+      {% else %}
+        <p class="small">Rules version {{ audit.version }}</p>
+        {% for key,result in audit.results.items %}
+          <div class="rule">
+            <div class="between"><strong>{{ result.title|default:key }}</strong>
+              {% if result.failed == True %}<span class="badge warn">Review</span>{% elif result.failed == False %}<span class="badge up">Passed</span>{% else %}<span class="badge">Inconclusive</span>{% endif %}
+            </div>
+            <p>{{ result.evidence }}</p>
+          </div>
+        {% empty %}<p>No comparable evidence was collected.</p>{% endfor %}
+      {% endif %}
+    </details>
+  {% empty %}
+    <p class="row">No audits recorded yet.</p>
+  {% endfor %}
+  <details class="row">
+    <summary>Import a Lighthouse report</summary>
+    <form class="stack" method="post" action="/sites/{{ site.pk }}/import/" enctype="multipart/form-data">
+      {% csrf_token %}
+      <p>Use a JSON report for the same page from an isolated browser. Pulse stores selected lab metrics and conditions.</p>
+      <label>Report file<input type="file" name="report" accept=".json,application/json" required></label>
+      <button>Import report</button>
+    </form>
+  </details>
+</section>

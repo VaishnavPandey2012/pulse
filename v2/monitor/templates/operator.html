@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Capacity{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Instance capacity</h1>
+  <p>Operator view · Captured {% now "j M Y, H:i:s" %} UTC</p>
+</div>
+<div class="workspace">
+  <section class="panel">
+    <div class="panel-head"><h2>Worker and storage</h2><a href="/operator/">Refresh</a></div>
+    <dl>
+      {% for key,value in operator.items %}
+        <div class="row between"><dt>{{ key|capfirst }}</dt><dd>{{ value|default_if_none:"Unavailable" }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+  <aside class="panel pad stack" aria-label="Operator tools">
+    <h2>Worker controls</h2>
+    <p>Use a dedicated staff account. Keep your personal monitoring account separate.</p>
+    <p>Halting the worker affects every site. Missed slots leave gaps in coverage. Resume after checking available capacity and the worker process.</p>
+    <form class="inline" method="post" action="/operator/">
+      {% csrf_token %}
+      <button class="danger" name="action" value="halt">Halt checks</button>
+      <button name="action" value="resume">Resume checks</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

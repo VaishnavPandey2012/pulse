@@ -1,0 +1,9 @@
+# Portable runtime, including transitive dependencies. Python 3.12 or 3.13.
+Django==5.2.20
+asgiref==3.14.0
+dnspython==2.9.2
+idna==3.22
+sqlparse==0.6.1
+tzdata==2026.6
+waitress==3.0.2
+whitenoise==6.12.0

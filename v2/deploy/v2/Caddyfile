@@ -1,0 +1,14 @@
+# Existing authorized TLS endpoint only. Supply a certificate and key via operator-owned files.
+{
+    auto_https disable_certs
+    admin off
+}
+https://{$PULSE_V2_HTTPS_HOST} {
+    tls {$PULSE_CERT_FILE} {$PULSE_KEY_FILE}
+    request_body {
+        max_size 2100000
+    }
+    @operator path /operator /operator/*
+    respond @operator 404
+    reverse_proxy 127.0.0.1:8790
+}

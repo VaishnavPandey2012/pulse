@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}My sites{% endblock %}
+{% block content %}
+<div class="page-head between">
+  <div>
+    <h1>My sites</h1>
+    <p>{{ count }} of {{ site_limit }} sites in use · Last worker heartbeat {% include "time.html" with at=heartbeat empty="not yet recorded" %}</p>
+  </div>
+  {% if sites and count < site_limit %}<a class="button primary" href="#add">Add site</a>{% endif %}
+</div>
+<div class="workspace">
+  <div class="stack">
+    {% for item in sites %}
+      <article class="panel">
+        <div class="panel-head">
+          <h2><a href="/sites/{{ item.pk }}/">{{ item.host }}</a></h2>
+          {% include "health.html" with health=item.stats.health %}
+        </div>
+        <div class="pad stack">
+          <p class="mono">{{ item.url }}</p>
+          {% if item.verified_at %}
+            <dl class="metrics">
+              <div><dt>Availability · 7 days</dt><dd>{% include "percent.html" with value=item.stats.availability %}</dd></div>
+              <div><dt>Last response</dt><dd>{% if item.latest.ms != None %}{{ item.latest.ms }} ms{% else %}—{% endif %}</dd></div>
+              <div><dt>Release</dt><dd>{% if item.expected %}{{ item.latest.freshness|default:"Unverified"|capfirst }}{% else %}Off{% endif %}</dd></div>
+            </dl>
+          {% else %}
+            <p>Verify this hostname to start monitoring.</p>
+          {% endif %}
+          <div class="between">
+            <span class="small">{% include "time.html" with at=item.latest.at empty="No observations yet" %}</span>
+            <a class="button" href="/sites/{{ item.pk }}/">{% if item.verified_at %}View details{% else %}Verify ownership{% endif %}<span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <section class="panel guide pad stack">
+        <p class="kicker">Getting started</p>
+        <h2>Add your first website</h2>
+        <ol class="steps">
+          <li>Choose a public HTTPS page.</li>
+          <li>Prove control with a file or DNS record.</li>
+          <li>Review the first check and verify any fixes.</li>
+        </ol>
+      </section>
+    {% endfor %}
+    {% if sites %}{% include "alerts.html" %}{% endif %}
+  </div>
+  <section class="panel" id="add">
+    <div class="panel-head"><h2>Add site</h2><span class="small">Step 1 of 2</span></div>
+    {% if count >= site_limit %}
+      <p class="pad">You’ve used all {{ site_limit }} site slots. Remove a site before adding another.</p>
+    {% elif not accepting %}
+      <p class="pad">New sites are paused on this instance. You can run Pulse on another machine you control.</p>
+    {% else %}
+      <form class="pad stack" action="/sites/add/" method="post">
+        {% csrf_token %}
+        <label>Website URL<input type="url" inputmode="url" autocomplete="url" name="url" placeholder="https://example.com/" required aria-describedby="scope"></label>
+        <p class="help" id="scope">Use HTTPS on port 443. Leave out credentials, query strings and fragments. You’ll need control of the exact hostname.</p>
+        <fieldset class="stack tight">
+          <legend>Verify ownership with</legend>
+          <label class="option"><input type="radio" name="method" value="file" checked> A file on the website</label>
+          <label class="option"><input type="radio" name="method" value="dns"> A DNS TXT record</label>
+        </fieldset>
+        <label>Expected revision <span class="muted">(optional)</span><input name="expected" autocapitalize="none" spellcheck="false" placeholder="e.g. b82f614" aria-describedby="revision-help"></label>
+        <p class="help" id="revision-help">Enter the release ID in your page’s <code>pulse-revision</code> marker, or leave blank to skip the comparison.</p>
+        <button class="primary">Continue to verification</button>
+      </form>
+    {% endif %}
+  </section>
+  {% if not sites %}{% include "alerts.html" %}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+<section class="panel" id="release">
+  <div class="panel-head">
+    <h2>Release</h2>
+    {% if not site.expected %}
+      <span class="badge">Off</span>
+    {% elif latest.expected != site.expected %}
+      <span class="badge">Awaiting check</span>
+    {% else %}
+      <span class="badge {{ latest.freshness }}">{{ latest.freshness|default:"Unverified"|capfirst }}</span>
+    {% endif %}
+  </div>
+  <div class="pad stack">
+    <dl class="comparison">
+      <div><dt>Expected</dt><dd><code>{{ site.expected|default:"—" }}</code></dd></div>
+      <div><dt>Last observed</dt><dd><code>{{ latest.revision|default:"—" }}</code></dd></div>
+    </dl>
+    {% if site.expected %}
+      {% if latest.freshness == "pending" %}<p class="small">Propagation grace ends {% include "time.html" with at=site.grace_until %}.</p>
+      {% elif latest.freshness == "stale" %}<p class="notice warn">The last page served an older or different revision. Check your build output and cache.</p>
+      {% elif not latest.revision %}<p class="small">HTTP success alone can’t confirm a revision. Add a <code>pulse-revision</code> meta tag to your HTML.</p>{% endif %}
+    {% else %}<p class="small">Compare the revision you intended to publish with the marker in the page.</p>{% endif %}
+    <details>
+      <summary>Change expected revision</summary>
+      <form method="post" action="/sites/{{ site.pk }}/revision/" class="stack">
+        {% csrf_token %}
+        <p class="small">Stamp your built HTML with your own release ID, for example <code>&lt;meta name="pulse-revision" content="b82f614"&gt;</code>.</p>
+        <label>Expected revision<input name="expected" value="{{ site.expected }}" autocapitalize="none" spellcheck="false"></label>
+        <p class="help">Leave blank to disable release checks.</p>
+        <label>Grace period in seconds<input type="number" name="grace" min="0" max="86400" value="600" required></label>
+        <label class="option"><input type="checkbox" name="rollback"> This is an intentional rollback</label>
+        <button>Save revision</button>
+      </form>
+    </details>
+  </div>
+</section>

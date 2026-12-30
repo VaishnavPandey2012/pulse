@@ -1,0 +1,1 @@
+{% if at %}<time datetime="{{ at|date:'c' }}">{{ at|date:"j M Y, H:i:s" }}</time>{% else %}{{ empty|default:"—" }}{% endif %}

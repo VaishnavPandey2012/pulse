@@ -1,0 +1,3 @@
+<span class="badge {{ health|default:'unknown' }}">
+  {% if health == 'up' %}Reachable{% elif health == 'down' %}Unreachable{% elif health == 'denied' %}Access denied{% elif health == 'limited' %}Rate limited{% elif health == 'unverified' %}Ownership unverified{% elif health == 'paused' %}Paused{% else %}Unknown{% endif %}
+</span>

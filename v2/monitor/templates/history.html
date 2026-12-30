@@ -1,0 +1,32 @@
+<section class="panel" id="history">
+  <div class="panel-head"><h2>Availability and releases</h2><span class="small">Newest first</span></div>
+  {% if observations %}
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Check history, scroll for earlier results">
+      <table>
+        <caption class="sr">Recent observations, newest first. Times are in UTC.</caption>
+        <thead>
+          <tr><th scope="col">Time and runner</th><th scope="col">Response</th><th scope="col">Expected → served</th></tr>
+        </thead>
+        <tbody>
+        {% for sample in observations %}
+          <tr data-sample="{{ sample.ms|default_if_none:'' }}" data-time="{{ sample.at|date:'H:i:s' }}" data-day="{{ sample.at|date:'j M' }}">
+            <td>{% include "time.html" with at=sample.at %}<p class="small">{{ sample.runner }} · {% if sample.scheduled %}Scheduled{% else %}On demand{% endif %}</p></td>
+            <td>
+              {% include "health.html" with health=sample.verdict %}
+              <p class="small">{% if sample.status %}HTTP {{ sample.status }}{% endif %}{% if sample.ms != None %} · {{ sample.ms }} ms{% endif %}</p>
+              {% if sample.error %}<p class="small">{{ sample.error }}</p>{% endif %}
+            </td>
+            <td><code>{{ sample.expected|default:"—" }} → {{ sample.revision|default:"—" }}</code><p class="small">{{ sample.freshness|default:"Unverified"|capfirst }}</p></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <details class="row">
+      <summary>How are these numbers calculated?</summary>
+      <p>Availability is the share of eligible checks that succeeded. Unknown results, access restrictions and rate limits don’t confirm downtime. Coverage compares scheduled observations with expected active slots. Manual checks don’t fill gaps. A stale release can still be reachable.</p>
+    </details>
+  {% else %}
+    <p class="row">Check history will appear after the first observation.</p>
+  {% endif %}
+</section>

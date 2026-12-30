@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Settings</h1><p>Signed in as {{ request.user.username }}</p></div>
+<div class="workspace">
+  <div class="stack">
+    <section class="panel pad stack">
+      <h2>Account security</h2>
+      <p>Confirm your password to make a change. Signing out everywhere also ends this session.</p>
+      <form class="stack" action="/settings/" method="post">
+        {% csrf_token %}
+        <label>Current password<input name="password" type="password" required autocomplete="current-password"></label>
+        <div class="inline">
+          <button name="action" value="sessions">Sign out everywhere</button>
+          <button name="action" value="rotate">Replace recovery code</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel pad stack">
+      <h2>Your data</h2>
+      <p>Download your account and site history as JSON. Keep exported files private.</p>
+      <div><a class="button" href="/export/">Export my data</a></div>
+      <details>
+        <summary class="negative">Delete account</summary>
+        <form class="stack" method="post" action="/settings/">
+          {% csrf_token %}
+          <p>Deleting your account removes all of your sites, findings, history and public status pages. This action cannot be undone.</p>
+          <label>Confirm password<input name="password" type="password" required autocomplete="current-password"></label>
+          <label class="option"><input type="checkbox" required> I understand that my account and all site data will be removed.</label>
+          <button class="danger" name="action" value="delete">Delete permanently</button>
+        </form>
+      </details>
+    </section>
+  </div>
+  <aside class="panel pad stack" aria-label="Privacy">
+    <h2>Privacy and use</h2>
+    <p>Only monitor public pages on hosts you control. Don’t include secrets or personal data in a URL, page marker or service name.</p>
+    <p>Pulse stores site URLs, proof records, check history and selected audit evidence on this instance. Analytics are off. Public status pages stay private until you publish them.</p>
+    <p>Monitoring runs only while the worker and its host are online. Checks use the host’s network and storage.</p>
+    {% if backup %}<p class="small">{{ backup }}</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

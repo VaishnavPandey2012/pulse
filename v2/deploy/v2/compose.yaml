@@ -1,0 +1,45 @@
+x-pulse: &pulse
+  build:
+    context: ../..
+    dockerfile: deploy/v2/Dockerfile
+  init: true
+  read_only: true
+  volumes:
+    - data:/data
+  tmpfs:
+    - /tmp:size=32m,noexec,nosuid
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 96
+  mem_limit: 384m
+  environment:
+    PULSE_V2_BUDGET: "0"
+    PULSE_V2_PROVIDER: local
+    PULSE_V2_SIGNUPS: ${PULSE_V2_SIGNUPS:-yes}
+services:
+  migrate:
+    <<: *pulse
+    command: [migrate]
+  web:
+    <<: *pulse
+    command: [web]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8790:8790"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8790/health/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  worker:
+    <<: *pulse
+    command: [worker]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 30s
+volumes:
+  data:

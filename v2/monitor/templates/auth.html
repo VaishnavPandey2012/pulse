@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode == 'register' %}Create account{% elif mode == 'recover' %}Account recovery{% else %}Sign in{% endif %}{% endblock %}
+{% block content %}
+<section class="auth panel">
+  <div class="welcome">
+    <p class="kicker">Website monitoring</p>
+    <h2>See what your visitors get.</h2>
+    <p>Catch outages, compare releases and check that your fixes reached the page.</p>
+    <svg viewBox="0 0 420 120" aria-hidden="true" fill="none">
+      <path d="M0 72h110l13-15 16 15h30l26-65 40 106 24-61 17 20h144" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="276" cy="72" r="18" fill="currentColor" opacity=".2"/>
+      <circle cx="276" cy="72" r="6" fill="currentColor"/>
+    </svg>
+  </div>
+  <div class="login stack">
+    <div>
+      {% if mode == "register" %}
+        <h1>Create account</h1>
+        <p>No email or payment details needed.</p>
+      {% elif mode == "recover" %}
+        <h1>Recover account</h1>
+        <p>Use your one-time recovery code to replace your password and sign out other sessions.</p>
+      {% else %}
+        <h1>Sign in</h1>
+        <p>Open your monitoring workspace.</p>
+      {% endif %}
+    </div>
+    {% if mode == "register" and not accepting %}
+      <p class="notice warn">This instance is closed to new accounts. You can run Pulse on your own machine.</p>
+      <a href="/login/">Sign in to an existing account</a>
+    {% else %}
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <label>Username<input name="username" autocomplete="username" autocapitalize="none" maxlength="150" spellcheck="false" required {% if mode == "register" %}aria-describedby="user-help"{% endif %}></label>
+        {% if mode == "register" %}<p class="help" id="user-help">Use letters, numbers, dots, hyphens or underscores.</p>{% endif %}
+        {% if mode == "recover" %}
+          <label>Recovery code<input name="code" type="password" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required></label>
+        {% endif %}
+        <label>{% if mode == "recover" %}New password{% else %}Password{% endif %}
+          <input name="password" type="password" maxlength="256" required {% if mode == "login" %}autocomplete="current-password"{% else %}autocomplete="new-password" minlength="12" aria-describedby="password-help"{% endif %}>
+        </label>
+        {% if mode != "login" %}<p class="help" id="password-help">Use at least 12 characters and a unique password.</p>{% endif %}
+        {% if mode == "register" %}
+          <p class="small">Only monitor sites you control. Save the recovery code on the next screen. There’s no email reset.</p>
+        {% endif %}
+        <button class="primary">{% if mode == "register" %}Create account{% elif mode == "recover" %}Reset password{% else %}Sign in{% endif %}</button>
+      </form>
+      {% if mode == "login" %}<a href="/recover/">Forgot password?</a>{% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

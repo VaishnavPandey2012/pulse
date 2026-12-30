@@ -1,0 +1,20 @@
+<section class="panel" id="notifications" aria-labelledby="notifications-heading">
+  <div class="panel-head"><h2 id="notifications-heading">Notifications</h2><span class="small">Delivery log</span></div>
+  {% for alert in alerts %}
+    <div class="row between">
+      <div>
+        {% if not site %}<a href="/sites/{{ alert.site.pk }}/">{{ alert.site.host }}</a>{% endif %}
+        <p><strong>{{ alert.incident.kind|capfirst }} incident {{ alert.event }}</strong></p>
+        <p class="small">{% include 'time.html' with at=alert.created_at %} · {{ alert.attempts }} attempt{{ alert.attempts|pluralize }}</p>
+        {% if alert.log %}
+          <details><summary>Delivery attempts</summary>
+            {% for attempt in alert.log %}<p class="small">{{ attempt.at }} · {{ attempt.outcome }}</p>{% endfor %}
+          </details>
+        {% endif %}
+      </div>
+      {% if alert.delivered_at %}<span class="badge up">Delivered</span>{% elif alert.error == "uncertain" %}<span class="badge warn">Delivery unconfirmed</span>{% elif alert.error == "failed" %}<span class="badge down">Delivery failed</span>{% elif alert.error == "retry" %}<span class="badge warn">Retry scheduled</span>{% else %}<span class="badge">Queued</span>{% endif %}
+    </div>
+  {% empty %}
+    <p class="row">No alerts yet. Incident and recovery notifications will appear here.</p>
+  {% endfor %}
+</section>

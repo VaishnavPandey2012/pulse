@@ -1,0 +1,17 @@
+Pulse 2.0 portable service · Copyright (C) 2026 Vaishnav Pandey
+
+The first-party source for Pulse 2.0 in monitor/, the reused first-party
+Python modules in pulse/, manage.py, the v2 tools, tests, documentation
+and deployment scripts are licensed under GNU AGPL version 3 only.
+SPDX-License-Identifier: AGPL-3.0-only. See LICENSE.
+
+This program comes without any warranty, including the implied warranties
+of merchantability or fitness for a particular purpose. An operator of a
+modified network service must prominently offer all remote users the
+corresponding source of that version at no charge. Keep the source link,
+notices and build instructions with deployments.
+
+Third-party software and fonts remain under their own licenses. See
+monitor/static/ and the source distribution's THIRD_PARTY.txt. This notice
+does not cover separately released binaries, portfolio content, promotional
+media, artwork, music, trademarks or internal engineering records.

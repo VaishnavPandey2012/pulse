@@ -1,0 +1,17 @@
+**
+!manage.py
+!requirements-v2.txt
+!LICENSE
+!NOTICE
+!pulse/
+!pulse/*.py
+!pulse/migrations/
+!pulse/migrations/*.sql
+!monitor/
+!monitor/*.py
+!monitor/migrations/
+!monitor/migrations/*.py
+!monitor/static/
+!monitor/static/*
+!monitor/templates/
+!monitor/templates/*.html

@@ -1,0 +1,57 @@
+<section class="panel" id="findings">
+  <div class="panel-head"><h2>Findings</h2>
+    {% if not site.paused %}
+    <form method="post" action="/sites/{{ site.pk }}/recheck/">
+      {% csrf_token %}
+      <button class="primary compact">Verify fix</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if manual_at %}
+    <p class="row small">Next manual check available {% include "time.html" with at=manual_at %} UTC. Scheduled checks continue automatically.</p>
+  {% endif %}
+  {% for finding in findings %}
+    <article class="row stack">
+      <div class="between">
+        <h3>{{ finding.before.title|default:finding.rule }}</h3>
+        <span class="badge {{ finding.state }}">{{ finding.state|capfirst }}</span>
+      </div>
+      <p class="small">Priority {{ finding.before.priority }} · {{ finding.before.confidence|capfirst }} confidence · <code>{{ finding.rule }}</code></p>
+      {% if finding.state != "resolved" %}
+        <p>{{ finding.before.impact }}</p>
+        <div class="hint stack tight"><strong>How to fix it</strong><p>{{ finding.before.fix }}</p></div>
+      {% endif %}
+      <dl class="comparison">
+        <div>
+          <dt>Before</dt>
+          <dd>{{ finding.before.evidence }}</dd>
+          <dd class="small">{{ finding.before.at }}</dd>
+        </div>
+        <div>
+          <dt>Latest evidence</dt>
+          {% if finding.after %}
+            <dd>{{ finding.after.evidence }}</dd>
+            <dd class="small">{{ finding.after.at }}</dd>
+          {% else %}<dd>Awaiting recheck</dd>{% endif %}
+        </div>
+      </dl>
+      {% if finding.state == "inconclusive" %}<p class="notice warn">This check couldn’t confirm a fix. The original evidence is preserved.</p>{% endif %}
+      <p class="small">{{ finding.before.retest }}</p>
+    </article>
+  {% empty %}
+    <p class="row">No findings recorded yet. The audit history shows which checks ran.</p>
+  {% endfor %}
+  <details class="row">
+    <summary>Rule exclusions</summary>
+    <form class="stack" method="post" action="/sites/{{ site.pk }}/rules/">
+      {% csrf_token %}
+      <fieldset class="stack tight">
+        <legend>Skip these rules on this page</legend>
+        {% for key,title in rules.items %}
+          <label class="option"><input type="checkbox" name="exclusions" value="{{ key }}" {% if key in site.exclusions %}checked{% endif %}> {{ title }}</label>
+        {% endfor %}
+      </fieldset>
+      <button>Save exclusions</button>
+    </form>
+  </details>
+</section>

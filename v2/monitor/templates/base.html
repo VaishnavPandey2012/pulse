@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}Monitoring{% endblock %} · Pulse</title>
+  <link rel="icon" href="{% static 'pulse.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+  <link rel="stylesheet" href="{% static 'glass.css' %}">
+  <script defer src="{% static 'app.js' %}"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a href="/" class="brand"><img src="{% static 'pulse.svg' %}" alt="" width="32" height="32">Pulse</a>
+    {% if public %}
+      <span class="muted">{% if preview %}Private preview{% else %}Service status{% endif %}</span>
+    {% elif request.user.is_authenticated %}
+      <nav aria-label="Workspace">
+        <a href="/" {% if request.path == '/' or site %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>My sites</a>
+        <a href="/#notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0114 0c0 3 2 5 2 7H3c0-2 2-4 2-7M9 20a4 4 0 006 0"/></svg>Notifications</a>
+        <a href="/settings/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3m5 0h8M4 17h9m5 0h2"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Settings</a>
+        {% if request.user.is_staff %}<a href="/operator/" {% if request.path == '/operator/' %}aria-current="page"{% endif %}>Capacity</a>{% endif %}
+      </nav>
+      <form method="post" action="/logout/">{% csrf_token %}<button class="quiet">Sign out</button></form>
+    {% else %}
+      {% if mode == "login" %}<a class="button" href="/register/">Create account</a>{% else %}<a class="button" href="/login/">Sign in</a>{% endif %}
+    {% endif %}
+  </div>
+</header>
+<main class="wrap" id="main" tabindex="-1">
+  <p class="notice warn" id="offline" role="alert" hidden>You appear to be offline. The data shown here may be out of date.</p>
+  {% if not public %}
+    {% for message in messages %}
+      <div class="notice {{ message.tags }}" {% if message.level >= 30 %}role="alert"{% else %}role="status"{% endif %}>{{ message }}</div>
+    {% endfor %}
+    {% if warning %}<div class="notice warn" role="alert">{{ warning }} · {% if warning_at %}{{ warning_at|date:"j M Y, H:i" }}{% else %}{% now "j M Y, H:i" %}{% endif %} UTC</div>{% endif %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap end">
+  <span>Pulse 2.0{% if not public %} · Self-hosted{% endif %}</span>
+  {% if not public %}<a href="/privacy/">Privacy and acceptable use</a>{% endif %}
+  {% if source_available %}<a href="/source/">Source · AGPL-3.0</a>{% endif %}
+  <span>All times in UTC</span>
+</footer>
+</body>
+</html>

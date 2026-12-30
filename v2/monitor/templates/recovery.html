@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Save recovery code{% endblock %}
+{% block content %}
+<section class="panel narrow pad stack">
+  <p class="kicker">Account security</p>
+  <h1>Save your recovery code</h1>
+  <p>Keep this code in a password manager or another private place. You can use it once to reset your password. Any previous code is now invalid.</p>
+  {% include "copy.html" with value=code label="recovery code" %}
+  <p class="small">You won’t see this code again. Never share it with anyone.</p>
+  <a href="/" class="button primary">Continue to my sites</a>
+</section>
+{% endblock %}

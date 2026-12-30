@@ -1,14 +1,36 @@
-# Pulse
+# Pulse 2.0
 
-**Your build passed. Did your site update?**
+**Is the page up, and is it the version you shipped?** Pulse checks your website from your own computer. It tracks availability and release markers separately, explains what needs fixing, and compares the next check with the evidence it saved.
 
-Pulse compares a deployment revision with the HTML actually served at a URL. It records reachability separately, waits for propagation and keeps a timeline when the two versions disagree. Designed for GitHub Pages portfolios and project documentation.
+[**Download for Windows x64**](https://github.com/VaishnavPandey2012/pulse/releases/download/v0.2.0-alpha.1/Pulse-2.0-Windows-x64.exe) · [SHA-256](https://github.com/VaishnavPandey2012/pulse/releases/download/v0.2.0-alpha.1/Pulse-2.0-Windows-x64.exe.sha256) · [Release files](https://github.com/VaishnavPandey2012/pulse/releases/tag/v0.2.0-alpha.1) · [Product page](https://vaishnavpandey.dev/pulse/) · [Try the simulation](https://vaishnavpandey.dev/pulse/#demo)
 
-![Pulse on a MacBook showing a simulated stale deployment](web/public/media/pulse-social.png)
+![Pulse 2.0 showing a reachable page with a stale revision and a missing title, using simulated checks](v2/docs/v2/screenshots/detail-1440.png)
 
-**0.1.0-rc.1** · Built by [Vaishnav Pandey](https://github.com/VaishnavPandey2012)
+## Start on Windows
 
-## Get Pulse for Windows
+1. Open **Pulse-2.0-Windows-x64.exe**. This portable alpha is unsigned. Windows may show a publisher warning. Compare the file with the release checksum and verify its origin.
+2. Create a local account. Save your one-time recovery code somewhere private.
+3. Add the exact public HTTPS page you manage. Verify its hostname using the supplied file or DNS TXT value, then keep the proof published. No GitHub account or payment is required.
+4. Review the first check. For release comparisons, add a pulse-revision meta tag to the final HTML head and enter the expected revision. After changing a page, choose **Verify fix** to compare the results.
+5. Leave the controller open and the computer awake. **Stop and quit** stops checks. Pulse 2 uses its own local data folder and leaves the original Windows workspace untouched.
+
+[Phone layout](v2/docs/v2/screenshots/detail-390.png) · [Before](v2/docs/v2/screenshots/before-1440.png) · [Verified fix](v2/docs/v2/screenshots/after-1440.png) · [Windows guide](v2/docs/v2/windows.md)
+
+## What runs locally
+
+Pulse checks availability every 15 minutes and runs eight lightweight page checks daily by default. History covers seven days. Checks outside the measured period or missed while offline remain gaps. Alerts stay in the app. Imported Lighthouse reports are user supplied. Status links are off until you enable them and remain local in the Windows app.
+
+The portfolio is a static preview. Your own computer supplies the storage, bandwidth and uptime. This release does not include an always-on hosted monitoring service.
+
+## Source and verification
+
+**Pulse 2.0** is the product name. **0.2.0-alpha.1** is the release version. The [v2 directory](v2/) contains the corresponding source snapshot, lockfiles, migrations, notices and build tools. Its build identifier refers to the original tested source, independent of the public Git tag. Historical notes describe the private testing stage before publication.
+
+[Run from source](v2/docs/v2/operations.md) · [Tests](v2/docs/v2/verification.md) · [Audit rules](v2/docs/v2/rules.md) · [API](v2/docs/v2/api.md) · [Safety](v2/docs/v2/plan.md) · [Capacity](v2/docs/v2/capacity.md) · [Contributing](v2/CONTRIBUTING.md)
+
+First-party Pulse 2.0 source is [AGPL-3.0-only](v2/LICENSE). See [scope](v2/NOTICE) and [third-party notices](v2/THIRD_PARTY.txt). The original CLI, Windows and React sources remain at the repository root with their existing terms. For the previous site-first app, [download Pulse Connect](https://vaishnavpandey.dev/downloads/Pulse-Connect-Windows-x64.exe) and its [matching checksum](https://vaishnavpandey.dev/downloads/Pulse-Connect-Windows-x64.exe.sha256).
+
+## Previous Windows release · 0.1.0-rc.1
 
 [**Download Pulse for Windows x64**](https://github.com/VaishnavPandey2012/pulse/releases/download/v0.1.0-rc.1/Pulse-Windows-x64.exe) · [Release notes and SHA-256](https://github.com/VaishnavPandey2012/pulse/releases/tag/v0.1.0-rc.1) · [Try the browser demo](https://vaishnavpandey.dev/pulse/#demo)
 
@@ -17,19 +39,15 @@ Pulse compares a deployment revision with the HTML actually served at a URL. It 
 3. To check a site you control, enter its exact hostname in the Pulse window, choose **My sites**, then **Add monitor** in the browser. For revision verification, stamp the final HTML with the build identifier. See the [setup guide](docs/launch/setup.md).
 4. Leave Pulse open while checking sites. **Stop and quit** shuts down the worker. History stays in `%LOCALAPPDATA%\Pulse`. Offline demo and My sites use separate databases.
 
-[Launch page](https://vaishnavpandey.dev/pulse/) · [28-second film](https://vaishnavpandey.dev/pulse/#overview) · [Build and test the Windows app](docs/windows.md)
+[Launch page](https://vaishnavpandey.dev/pulse/) · [Launch film](https://vaishnavpandey.dev/pulse/#overview) · [Build and test the Windows app](docs/windows.md)
 
 ![A simulated successful deployment still serving the previous revision](web/public/screenshots/dashboard.png)
 
 [Mobile view](docs/screenshots/dashboard-390.png) · [Recovery history](docs/screenshots/recovery-1440.png) · [Blue launch page](docs/screenshots/landing-1440.png) · [MacBook dashboard tour](docs/screenshots/explore-1440.png)
 
-## Project guides
+## Original CLI and desktop guides
 
 - [Install, Docker, export, backup, upgrade, rollback and uninstall](docs/operations.md)
 - [GitHub Pages setup](docs/launch/setup.md) and [workflow example](examples/pages.yml)
 - [Probe behavior](docs/probes.md), [architecture and decisions](docs/architecture.md), [local API](docs/api.md)
 - [Local benchmark](docs/benchmark.md), [release notes](CHANGELOG.md), [development guide](CONTRIBUTING.md) and [security policy](SECURITY.md)
-
-## Project status
-
-This is a Windows release candidate for a trusted single-user PC. No open-source license has been selected yet. Dependencies retain their [own licenses](web/THIRD_PARTY.md). The screenshots and walkthrough use isolated simulated checks.

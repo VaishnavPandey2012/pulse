@@ -1,0 +1,13 @@
+<section class="panel pad stack">
+  <h2>Site data</h2>
+  <a href="/sites/{{ site.pk }}/export/">Export history as JSON</a>
+  <details>
+    <summary class="negative">Remove site</summary>
+    <form class="stack" method="post" action="/sites/{{ site.pk }}/remove/">
+      {% csrf_token %}
+      <p>Disconnect {{ site.host }}, delete its monitoring history and revoke its status page. This cannot be undone.</p>
+      <label class="option"><input type="checkbox" required> I understand that this deletes the site.</label>
+      <button class="danger">Remove permanently</button>
+    </form>
+  </details>
+</section>

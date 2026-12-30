@@ -1,0 +1,5 @@
+<div class="copy">
+  <code{% if absolute %} data-absolute{% endif %}>{{ value }}</code>
+  <button class="compact" type="button" data-copy aria-label="Copy {{ label }}" hidden>Copy</button>
+  <span class="sr" role="status"></span>
+</div>

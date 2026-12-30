@@ -1,0 +1,5 @@
+<div class="between">
+  <strong>{{ incident.kind|capfirst }} incident</strong>
+  {% if incident.closed_at %}<span class="badge up">Resolved</span>{% else %}<span class="badge down">Open</span>{% endif %}
+</div>
+<p class="small">Opened {% include "time.html" with at=incident.opened_at %}{% if incident.closed_at %} · Resolved {% include "time.html" with at=incident.closed_at %}{% endif %}</p>
