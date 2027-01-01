@@ -1,4 +1,23 @@
-# Pulse 2.0
+# Pulse 2.1
+
+**[Download the Windows x64 alpha](https://github.com/VaishnavPandey2012/pulse/releases/download/v0.2.1-alpha.1/Pulse-2.1-Windows-x64.exe)** · [Windows checksum](https://github.com/VaishnavPandey2012/pulse/releases/download/v0.2.1-alpha.1/Pulse-2.1-Windows-x64.exe.sha256) · [Desktop releases and source](https://github.com/VaishnavPandey2012/pulse/releases/tag/v0.2.1-alpha.1) · [Website](https://vaishnavpandey.dev/pulse/)
+
+Track a GitHub deployment through to the page your visitors receive. The new Monitoring panel brings TLS expiry, DNS changes, API health and broken resources together. Set desktop, Discord or Telegram alerts and schedule maintenance in UTC.
+
+## Start with 2.1
+
+1. Choose Windows x64, Linux x64 or macOS Apple silicon. Verify the checksum. The desktop packages are unsigned and the Mac build is not notarized. Close older versions and back up your Pulse2 folder before upgrading.
+2. Open Pulse. Sign in or create a local account, then add a public HTTPS page you control. Verify its hostname with a file or DNS TXT record.
+3. Open **Monitoring** to follow a public GitHub deployment environment or configure checks. Add the pulse-revision meta tag to compare a release. Keep Pulse open and your computer awake.
+4. Review the weekly report, share a status page with a README badge, or download a static status snapshot. Live desktop links are local to your computer.
+
+Daily HTML checks cover SEO, JSON-LD and accessibility. The optional browser lab runs Lighthouse and compares screenshots on an isolated replay. It requires Chrome, Chromium or Edge. Scripts and third-party resources are blocked, so lab results can differ from live visits.
+
+[Monitoring guide and limits](v2/docs/v2/monitoring.md) · [Source and verification](v2/docs/v2/verification.md) · [Operations](v2/docs/v2/operations.md) · [License](v2/LICENSE) · [Third-party notices](v2/THIRD_PARTY.txt)
+
+The v2 directory corresponds to version 0.2.1-alpha.1. Its source manifest identifies the tested build revision. Earlier versions are preserved below.
+
+## Previous Windows release · Pulse 2.0
 
 **Is the page up, and is it the version you shipped?** Pulse checks your website from your own computer. It tracks availability and release markers separately, explains what needs fixing, and compares the next check with the evidence it saved.
 
@@ -6,7 +25,7 @@
 
 ![Pulse 2.0 showing a reachable page with a stale revision and a missing title, using simulated checks](v2/docs/v2/screenshots/detail-1440.png)
 
-## Start on Windows
+### Start on Windows with 2.0
 
 1. Open **Pulse-2.0-Windows-x64.exe**. This portable alpha is unsigned. Windows may show a publisher warning. Compare the file with the release checksum and verify its origin.
 2. Create a local account. Save your one-time recovery code somewhere private.
@@ -16,15 +35,15 @@
 
 [Phone layout](v2/docs/v2/screenshots/detail-390.png) · [Before](v2/docs/v2/screenshots/before-1440.png) · [Verified fix](v2/docs/v2/screenshots/after-1440.png) · [Windows guide](v2/docs/v2/windows.md)
 
-## What runs locally
+### What runs locally in 2.0
 
 Pulse checks availability every 15 minutes and runs eight lightweight page checks daily by default. History covers seven days. Checks outside the measured period or missed while offline remain gaps. Alerts stay in the app. Imported Lighthouse reports are user supplied. Status links are off until you enable them and remain local in the Windows app.
 
 The portfolio is a static preview. Your own computer supplies the storage, bandwidth and uptime. This release does not include an always-on hosted monitoring service.
 
-## Source and verification
+### Pulse 2.0 source and verification
 
-**Pulse 2.0** is the product name. **0.2.0-alpha.1** is the release version. The [v2 directory](v2/) contains the corresponding source snapshot, lockfiles, migrations, notices and build tools. Its build identifier refers to the original tested source, independent of the public Git tag. Historical notes describe the private testing stage before publication.
+The [2.0 source snapshot](https://github.com/VaishnavPandey2012/pulse/tree/v0.2.0-alpha.1/v2) contains the earlier lockfiles, migrations, notices and build tools. Its build identifier refers to the original tested source, independent of the public Git tag.
 
 [Run from source](v2/docs/v2/operations.md) · [Tests](v2/docs/v2/verification.md) · [Audit rules](v2/docs/v2/rules.md) · [API](v2/docs/v2/api.md) · [Safety](v2/docs/v2/plan.md) · [Capacity](v2/docs/v2/capacity.md) · [Contributing](v2/CONTRIBUTING.md)
 

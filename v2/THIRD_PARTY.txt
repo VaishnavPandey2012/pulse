@@ -1,4 +1,4 @@
-Pulse 2.0 third-party notices. Package distributions are installed separately.
+Pulse 2.1 third-party notices. Node and lab package licenses accompany the engine.
 
 asgiref 3.14.0 · BSD-3-Clause
 

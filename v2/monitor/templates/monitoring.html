@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Monitoring · {{ site.host }}{% endblock %}
+{% block content %}
+<div class="page-head between">
+  <div class="stack tight"><a class="back" href="/sites/{{ site.pk }}/">← {{ site.host }}</a><h1>Monitoring</h1><p class="mono">{{ site.url }}</p></div>
+  <div class="inline">
+    <a class="button" href="/sites/{{ site.pk }}/week/">Weekly report ↓</a>
+    {% if not site.paused %}<form method="post" action="/sites/{{ site.pk }}/recheck/">{% csrf_token %}<button class="primary">Check now</button></form>{% endif %}
+  </div>
+</div>
+<nav class="jump" aria-label="Monitoring sections"><a href="#deployment">Deployment</a><a href="#checks">Checks</a><a href="#lab">Browser lab</a><a href="#channels">Alerts</a><a href="#maintenance">Maintenance</a><a href="/sites/{{ site.pk }}/#sharing">Status page</a></nav>
+<section class="panel pad stack signal-band" aria-label="Latest checks">
+<dl class="metrics">{% for title,result in readings %}
+  <div><dt>{{ title }}</dt><dd><span class="badge {% if result.failed == True %}down{% elif result.failed == False %}up{% endif %}">{% if result %}{{ result.summary }}{% elif forloop.first %}Awaiting HTTPS{% else %}No sample{% endif %}</span></dd>{% if result.at %}<dd class="small">{{ result.at|slice:":10" }} · {{ result.at|slice:"11:16" }} UTC</dd>{% endif %}</div>
+{% endfor %}</dl>
+</section>
+<div class="workspace">
+<div class="stack">
+<form class="stack" method="post">{% csrf_token %}<input type="hidden" name="action" value="options">
+<section class="panel" id="deployment">
+  <div class="panel-head"><h2>GitHub deployments</h2><span class="badge {% if signals.success %}up{% endif %}">{{ signals.deployment.state|default:"Manual"|capfirst }}</span></div>
+  <div class="pad stack">
+    <p>Track the latest successful deployment in a public repository. Pulse checks the served revision against the deployed commit after a ten-minute grace period.</p>
+    {% if signals.deployment %}<p class="hint">{{ signals.deployment.detail }} {% if signals.success %}<code>{{ signals.success.sha|slice:":12" }}</code> · {{ signals.success.at|slice:":10" }}{% endif %}</p>{% endif %}
+    <label>Repository<input name="repo" value="{{ opt.repo }}" placeholder="owner/project" maxlength="140" spellcheck="false"></label>
+    <div class="comparison">
+    <label>Environment<input name="environment" value="{{ opt.environment|default:'github-pages' }}" maxlength="100" spellcheck="false"></label>
+    <label>Commit length<select name="digits">{% for n in digits %}<option value="{{ n }}" {% if opt.digits == n or not opt.digits and n == 40 %}selected{% endif %}>{{ n }} characters</option>{% endfor %}</select></label></div>
+    <p class="help">Use the length in your pulse-revision tag. Changing the source clears the previous target. Clear the repository to return to manual comparisons.</p>
+  </div>
+</section>
+<section class="panel" id="checks">
+  <div class="panel-head"><h2>Site checks</h2><span class="badge up">Verified host</span></div>
+  <div class="pad stack">
+    <p class="small">Pulse alerts you when a trusted TLS certificate has fewer than 30 days left. Daily HTML checks include titles, headings, JSON-LD structure, image descriptions, form labels and page language.</p>
+    <label class="option"><input type="checkbox" name="dns" {% if opt.dns %}checked{% endif %}> Watch public DNS address changes</label>
+    <label class="option"><input type="checkbox" name="links" {% if opt.links %}checked{% endif %}> Find broken links and missing assets</label>
+    <p class="help">Each audit tests up to 12 same-host HTTPS links and files. Numbers refer to source order within each type. Skips queries, third-party hosts and redirects.</p>
+    <label class="option"><input type="checkbox" name="lab" {% if opt.lab %}checked{% endif %}> Run Lighthouse and compare screenshots</label>
+    <p class="help">Requires Chrome, Chromium or Edge. Replays public HTML and supported same-host resources without page scripts. Stores the baseline and newest screenshot locally.</p>
+    <h3>API endpoint</h3>
+    <p class="small">Check a read-only public GET on {{ site.host }}. Leave the path blank to disable. Never enter credentials or private data.</p>
+    <div class="comparison"><label>Path<input name="api" value="{{ opt.path }}" placeholder="/api/health" maxlength="1024"></label><label>Expected status<input type="number" name="code" value="{{ opt.code|default:'200' }}" min="200" max="299"></label></div>
+    <div class="comparison"><label>JSON field · optional<input name="field" value="{{ opt.field }}" placeholder="service.state"></label><label>Expected value<input name="value" value="{{ opt.value }}" maxlength="100" placeholder="ready"></label></div>
+    <button class="primary">Save monitoring</button>
+    <p class="help">GitHub, DNS and API checks follow the regular schedule. Link and browser checks run daily or with Check now. Turning off browser checks removes saved screenshots.</p>
+  </div>
+</section></form>
+<section class="panel" id="lab">
+<div class="panel-head"><h2>Browser lab</h2><span class="badge">Mobile replay</span></div>
+<div class="pad stack">
+{% if signals.lab_error %}<p class="notice warn">The latest browser audit did not finish. Check that Chrome or Edge is installed. Any previous scores below are historical.</p>{% endif %}
+{% if signals.lab %}
+  <dl class="metrics">{% with m=signals.lab %}<div><dt>Performance</dt><dd>{{ m.performance }}/100</dd></div><div><dt>Accessibility</dt><dd>{{ m.accessibility|default_if_none:"—" }}/100</dd></div><div><dt>SEO</dt><dd>{{ m.seo|default_if_none:"—" }}/100</dd></div></dl>
+  <p class="small">Lighthouse {{ m.version }} · LCP {{ m.lcp }} ms · CLS {{ m.cls|default_if_none:"—"|floatformat:3 }} · TBT {{ m.tbt|default_if_none:"—" }} ms</p>
+  {% if m.violations %}<p>Accessibility checks to review · {{ m.violations|join:", " }}</p>{% endif %}
+  <h3>Visual comparison</h3>
+  <div class="comparison captures">{% for path in "12" %}{% if forloop.first %}<a href="../screens/baseline/"><img src="../screens/baseline/" alt="Accepted baseline">Baseline ↗</a>{% else %}<a href="../screens/capture/"><img src="../screens/capture/" alt="Latest page capture">Latest ↗</a>{% endif %}{% endfor %}</div>
+  <p>{% if m.change != None %}{{ m.change }}% of pixels changed. Review starts at 2%.{% else %}Baseline recorded. Compare on the next audit.{% endif %}</p>{% endwith %}
+  <form method="post">{% csrf_token %}<button name="action" value="baseline">Accept latest screenshot</button></form>
+{% else %}<p>Enable browser checks and run an audit to see scores and a 1200 × 768 visual baseline.</p>{% endif %}
+<p class="help">These lab measurements describe an isolated replay. Network latency, third-party content and client-rendered states may differ on the live site. Automated checks cover only part of accessibility.</p>
+</div></section>
+</div>
+<aside class="stack" aria-label="Alerting and schedule">
+<section class="panel" id="channels"><div class="panel-head"><h2>Notifications</h2><span class="badge">In-app</span></div>
+<form method="post" class="pad stack">{% csrf_token %}
+<p class="small">Send incident and recovery notices with the site number, type, incident number and UTC time. No page content or URL is sent.</p>
+<label class="option"><input type="checkbox" name="desktop" {% if "desktop" in opt.channels %}checked{% endif %}> Desktop pop-ups while Pulse is open</label>
+<label class="option"><input type="checkbox" name="use_discord" {% if "discord" in opt.channels %}checked{% endif %}> Discord</label>
+<label>Webhook URL<input type="password" name="discord" autocomplete="off" placeholder="{% if 'discord' in opt.channels %}Saved · leave blank to keep{% else %}https://discord.com/api/webhooks/…{% endif %}"></label>
+<label class="option"><input type="checkbox" name="use_telegram" {% if "telegram" in opt.channels %}checked{% endif %}> Telegram</label>
+<label>Bot token<input type="password" name="telegram" autocomplete="off" placeholder="{% if 'telegram' in opt.channels %}Saved · leave blank to keep{% else %}Bot token{% endif %}"></label>
+<label>Chat ID<input type="password" name="chat" autocomplete="off" placeholder="Numeric ID"></label>
+<p class="help">Only connect destinations you control. Credentials are stored in a file in your local profile, outside history and exports. Uncheck a channel and save to remove its credentials.</p>
+<button name="action" value="channels">Save notifications</button>
+</form></section>
+<section class="panel" id="maintenance"><div class="panel-head"><h2>Maintenance</h2><span class="badge">UTC</span></div>
+<div class="pad stack">
+<p>Skip scheduled checks during a planned outage. Ownership renewals continue.</p>
+{% for window in windows %}<form method="post" class="stack tight">{% csrf_token %}<input type="hidden" name="window" value="{{ window.pk }}"><p>{{ window.start|date:"j M H:i" }} – {{ window.end|date:"j M H:i" }}</p><button name="action" value="cancel">Cancel window</button></form>{% endfor %}
+<form method="post" class="stack">{% csrf_token %}<label>Start · UTC<input type="datetime-local" name="start" required></label><label>End · UTC<input type="datetime-local" name="end" required></label><button name="action" value="schedule">Schedule maintenance</button></form>
+</div></section>
+{% if signals.dns_now %}<section class="panel pad stack"><h2>DNS history</h2><p class="small">Rotating CDN addresses can cause expected changes.</p><dl class="stack"><div><dt>Baseline</dt><dd class="mono">{{ signals.dns_base|join:", " }}</dd></div><div><dt>Latest</dt><dd class="mono">{{ signals.dns_now|join:", " }}</dd></div></dl><form method="post">{% csrf_token %}<button name="action" value="dns">Accept current addresses</button></form></section>{% endif %}
+<section class="panel pad stack"><h2>Latest page audit</h2>{% for key,check in latest_audit.results.items %}<div class="rule"><strong>{{ check.title }}</strong><p class="small">{{ check.evidence }}</p></div>{% empty %}<p>Awaiting an audit.</p>{% endfor %}<a href="/sites/{{ site.pk }}/#findings">Review findings →</a></section>
+</aside></div>
+{% endblock %}

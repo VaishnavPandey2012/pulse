@@ -1,5 +1,7 @@
 # Portable Windows application
 
+For the current Pulse 2.1 desktop release, read [Monitoring and desktop packages](monitoring.md). The new binary is Pulse-2.1-Windows-x64.exe. Use the Node and lab preparation steps there before building. The older package below is retained for rollback.
+
 Use **Pulse-2.0-Windows-x64.exe** from the private alpha bundle. Compare its SHA-256 with its own .exe.sha256 file. This build is unsigned. A matching checksum establishes file integrity, not publisher trust. Never disable Windows security to run it. The public Windows Connect preview and original demo-first release are different artifacts.
 
 Double-click to open Pulse. The small controller starts a loopback-only service, an independent scheduler and a browser tab. Choose **Create account** on first use and save the recovery code. No system Python, Node, GitHub login, paid account or terminal is needed. **Open dashboard** reopens the tab. Closing the tab leaves the worker running. **Stop and quit** closes the service and worker. The database and secret live under %LOCALAPPDATA%\Pulse2, separate from the original %LOCALAPPDATA%\Pulse directory.

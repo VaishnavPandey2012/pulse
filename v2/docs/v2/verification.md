@@ -1,3 +1,7 @@
+# Pulse 2.1 · 0.2.1-alpha.1
+
+The [monitoring guide](monitoring.md) describes the desktop release and its limits. The 2.1 suite adds eleven tests for same-host resource scope and limits, JSON-LD and accessibility checks, release grace, DNS and TLS transitions, API checks, maintenance accounting, private delivery, screenshot baselines, report access and badge revocation. No production monitor or real chat recipient is used. The 14-state template suite passed 56 viewport checks with axe-core. An isolated Chromium comparison detected a deliberate background change and reported a missing image description.
+
 # Pulse 2.0 · 0.2.0-alpha.1
 
 Local release checks on 29–30 December 2026. Windows x64, Python 3.13.3, Django 5.2.20 and SQLite. The legacy CLI, Windows Connect, static demo and published URLs are separate. This branch has no live v2 target. All checks use synthetic data, disposable files and headless browsers.

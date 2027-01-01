@@ -107,6 +107,17 @@ th {background:#102431}
 .login h1 {font-size:29px;font-weight:580}
 .guide {background:linear-gradient(120deg,#123140de,#0e242ce0),url(tide.svg) center/cover}
 .end {color:#b2c4cf}
+.signal-band {margin:0 0 22px}
+.signal-band .metrics>div {display:grid;align-content:start;gap:9px}
+.signal-band .badge {white-space:normal;line-height:1.6}
+.captures img {display:block;width:100%;height:auto;border-radius:12px;margin:4px 0 8px;border:1px solid var(--line)}
+.workspace form.stack {min-width:0}
+.workspace input,.workspace select {min-width:0;max-width:100%}
+.workspace select {border:1px solid var(--line);color:inherit;background:#102634;border-radius:10px;padding:11px;width:100%}
+@media(max-width:620px){
+ .signal-band .metrics, #deployment .comparison, #checks .comparison, #lab .metrics {grid-template-columns:1fr}
+ .signal-band .metrics>div {gap:4px}
+}
 @media(max-width:940px){
  .wrap {width:calc(100% - 60px)}
  .summary .metrics>div:nth-child(odd) {padding-left:0;border:0}

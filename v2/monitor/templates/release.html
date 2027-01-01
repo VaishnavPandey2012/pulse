@@ -19,6 +19,10 @@
       {% elif latest.freshness == "stale" %}<p class="notice warn">The last page served an older or different revision. Check your build output and cache.</p>
       {% elif not latest.revision %}<p class="small">HTTP success alone can’t confirm a revision. Add a <code>pulse-revision</code> meta tag to your HTML.</p>{% endif %}
     {% else %}<p class="small">Compare the revision you intended to publish with the marker in the page.</p>{% endif %}
+    {% if site.options.repo %}
+      <p>Following GitHub deployments · {{ site.options.environment }}</p>
+      <a href="/sites/{{ site.pk }}/monitoring/#deployment">Manage automatic detection</a>
+    {% else %}
     <details>
       <summary>Change expected revision</summary>
       <form method="post" action="/sites/{{ site.pk }}/revision/" class="stack">
@@ -31,5 +35,7 @@
         <button>Save revision</button>
       </form>
     </details>
+    <a href="/sites/{{ site.pk }}/monitoring/#deployment">Connect GitHub deployments</a>
+    {% endif %}
   </div>
 </section>

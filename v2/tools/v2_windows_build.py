@@ -14,9 +14,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from tools import v2_package
+from tools.v2_desktop_build import engine
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "Pulse-2.0-Windows-x64"
+NAME = "Pulse-2.1-Windows-x64"
 
 
 def build(source: Path | None, output: Path | None = None) -> Path:
@@ -40,6 +41,7 @@ def build(source: Path | None, output: Path | None = None) -> Path:
         pen.ellipse((x - 12, y - 12, x + 12, y + 12), fill="#062e2b")
     image.save(icon, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
     assets = [
+        *engine(work),
         (icon, "."),
         (ROOT / "monitor/static", "monitor/static"),
         (ROOT / "monitor/templates", "monitor/templates"),
@@ -67,6 +69,10 @@ def build(source: Path | None, output: Path | None = None) -> Path:
                 ROOT / "pulse/decision.py",
                 ROOT / "tools/v2_windows.py",
                 ROOT / "tools/v2_windows_build.py",
+                ROOT / "tools/v2_desktop_build.py",
+                *ROOT.glob("tools/lab/package*.json"),
+                ROOT / "tools/lab/inspect.mjs",
+                ROOT / "tools/lab/NODE-LICENSE.txt",
                 ROOT / "requirements-v2.txt",
                 ROOT / "LICENSE",
                 ROOT / "NOTICE",

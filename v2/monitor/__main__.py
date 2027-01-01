@@ -136,7 +136,7 @@ def main():
         worker = subprocess.Popen([sys.executable, "-m", "monitor", "worker"])
     try:
         bind = "0.0.0.0" if os.getenv("PULSE_V2_CONTAINER") == "yes" else "127.0.0.1"
-        print(f"Pulse 2.0 · http://127.0.0.1:{args.port}/ · Ctrl+C to stop", flush=True)
+        print(f"Pulse 2.1 · http://127.0.0.1:{args.port}/ · Ctrl+C to stop", flush=True)
         serve(
             get_wsgi_application(),
             host=bind,

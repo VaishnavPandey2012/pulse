@@ -8,7 +8,7 @@
         <p class="small">{% include 'time.html' with at=alert.created_at %} · {{ alert.attempts }} attempt{{ alert.attempts|pluralize }}</p>
         {% if alert.log %}
           <details><summary>Delivery attempts</summary>
-            {% for attempt in alert.log %}<p class="small">{{ attempt.at }} · {{ attempt.outcome }}</p>{% endfor %}
+            {% for attempt in alert.log %}<p class="small">{{ attempt.at }} · {{ attempt.outcome }}{% for channel, status in attempt.channels.items %} · {{ channel|capfirst }} {{ status }}{% endfor %}</p>{% endfor %}
           </details>
         {% endif %}
       </div>

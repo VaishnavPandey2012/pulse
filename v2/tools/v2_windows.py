@@ -28,26 +28,34 @@ def configure(home):
 
 @contextmanager
 def exclusive(home):
-    import msvcrt
-
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (home / "desktop.lock").open("a+b") as lock:
         lock.seek(0)
         try:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            raise RuntimeError("Pulse 2.0 is already running. Use its open window.") from exc
+            raise RuntimeError("Pulse is already running. Stop the other version first.") from exc
         yield
 
 
-def scheduler(home, stop, ready):
+def scheduler(home, stop, ready, notifications):
     configure(home)
     from django.contrib.sessions.models import Session
     from django.db import close_old_connections
     from django.utils.timezone import now
 
+    from monitor import channels
     from monitor.models import Throttle
     from monitor.worker import tick
+
+    channels.DESKTOP = notifications
 
     parent = mp.parent_process()
     cleanup = 0
@@ -56,6 +64,7 @@ def scheduler(home, stop, ready):
             Session.objects.filter(expire_date__lt=now()).delete()
             Throttle.objects.filter(until__lt=now()).delete()
             cleanup = time.monotonic() + 3600
+        ready.set()
         count = tick()
         close_old_connections()
         ready.set()
@@ -71,20 +80,26 @@ def stop_child(process, stop):
     process.close()
 
 
-def services(stack, home):
+def services(stack, home, notifications):
     configure(home)
     from django.core.management import call_command
     from django.core.wsgi import get_wsgi_application
     from django.db import connections
+    from django.db.migrations.executor import MigrationExecutor
     from waitress import create_server, wasyncore
 
-    from monitor.__main__ import check_existing
+    from monitor.__main__ import check_existing, copy_database
 
     check_existing(home / "v2.sqlite3")
+    if (home / "v2.sqlite3").is_file():
+        executor = MigrationExecutor(connections["default"])
+        if executor.migration_plan(executor.loader.graph.leaf_nodes()):
+            copy_database(home / "v2.sqlite3", home / f"pre-2.1-{time.time_ns()}.sqlite3")
+        connections.close_all()
     call_command("migrate", verbosity=0, interactive=False)
     connections.close_all()
     stop, ready = mp.Event(), mp.Event()
-    process = mp.Process(target=scheduler, args=(home, stop, ready), daemon=True)
+    process = mp.Process(target=scheduler, args=(home, stop, ready, notifications), daemon=True)
     process.start()
     stack.callback(stop_child, process, stop)
     channels = {}
@@ -118,18 +133,18 @@ def controller(root, testing, home):
     import tkinter as tk
     import webbrowser
 
-    root.title("Pulse 2.0")
+    root.title("Pulse 2.1")
     root.resizable(False, False)
     root.configure(bg=BG, padx=26, pady=24)
     icon = BASE / "pulse.ico"
-    if icon.is_file():
+    if os.name == "nt" and icon.is_file():
         root.iconbitmap(str(icon))
     title = tk.Frame(root, bg=BG)
     title.pack(fill="x")
     symbol = tk.Canvas(title, width=40, height=40, bg=BG, highlightthickness=0)
     symbol.pack(side="left", padx=(0, 10))
     symbol.create_line(1, 22, 9, 22, 15, 7, 23, 33, 29, 17, 32, 22, 39, 22, fill=ACCENT, width=3)
-    tk.Label(title, text="Pulse 2.0", font=("Segoe UI", 20, "bold"), fg=TEXT, bg=BG).pack(side="left")
+    tk.Label(title, text="Pulse 2.1", font=("Segoe UI", 20, "bold"), fg=TEXT, bg=BG).pack(side="left")
     tk.Label(
         title, text="LOCAL", font=("Segoe UI", 9, "bold"), fg=ACCENT, bg=PANEL, padx=10, pady=4
     ).pack(side="right")
@@ -182,7 +197,11 @@ def controller(root, testing, home):
     root.update_idletasks()
     with ExitStack() as stack:
         stack.enter_context(exclusive(home))
-        url, process, thread = services(stack, home)
+        import queue
+
+        notifications = mp.Queue(maxsize=32)
+        stack.callback(notifications.close)
+        url, process, thread = services(stack, home, notifications)
         status.set("Monitoring service is running")
         address.set(url)
         launch.config(state="normal")
@@ -194,6 +213,27 @@ def controller(root, testing, home):
             root.after(250, open_dashboard)
 
         def refresh():
+            try:
+                message = notifications.get_nowait()
+            except queue.Empty:
+                pass
+            else:
+                card = tk.Toplevel(root)
+                card.title("Pulse · Notification")
+                card.attributes("-topmost", True)
+                card.configure(bg=PANEL, padx=20, pady=16)
+                tk.Label(
+                    card,
+                    text=message,
+                    bg=PANEL,
+                    fg=ACCENT,
+                    wraplength=320,
+                    justify="left",
+                    font=("Segoe UI", 11, "bold"),
+                ).pack()
+                card.update_idletasks()
+                card.geometry(f"+{max(0, root.winfo_screenwidth() - card.winfo_reqwidth() - 30)}+40")
+                card.after(10000, card.destroy)
             if testing and Path("pulse-test.stop").exists():
                 root.destroy()
                 return
@@ -205,12 +245,70 @@ def controller(root, testing, home):
         root.mainloop()
 
 
+def self_test(lab=False):
+    import hashlib
+    import tempfile
+    import urllib.request
+    from types import SimpleNamespace
+
+    with tempfile.TemporaryDirectory(prefix="pulse-self-test-") as tmp, ExitStack() as stack:
+        home = Path(tmp)
+        stack.enter_context(exclusive(home))
+        notices = mp.Queue(maxsize=4)
+        stack.callback(notices.close)
+        url, process, thread = services(stack, home, notices)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        for route in ("health/", "login/", "static/app.css", "source/"):
+            with opener.open(url + route, timeout=15) as res:
+                body = res.read()
+                if not body or res.status != 200:
+                    raise RuntimeError("Desktop service failed.")
+                if (
+                    route == "source/"
+                    and hashlib.sha256(body).hexdigest()
+                    != Path(os.environ["PULSE_V2_SOURCE"])
+                    .with_suffix(".zip.sha256")
+                    .read_text()
+                    .split()[0]
+                ):
+                    raise RuntimeError("Missing corresponding source.")
+        if not thread.is_alive() or not process.is_alive():
+            raise RuntimeError("Desktop worker unavailable.")
+        if lab:
+            from monitor.lab import run
+
+            result = run(
+                SimpleNamespace(url="https://example.invalid/", baseline=b""),
+                "<!doctype html><html lang='en'><head><title>Studio</title></head><body><main><h1>Studio</h1></main></body></html>",
+                {},
+            )
+            if not result or not result["png"] or not result["metrics"]["version"]:
+                raise RuntimeError("Embedded Lighthouse failed.")
+
+
 def main():
     import tkinter as tk
     from tkinter import messagebox
 
+    if sys.argv[1:] in (["--self-test"], ["--lab-test"]):
+        try:
+            self_test(sys.argv[1] == "--lab-test")
+        except Exception:
+            if sys.stderr:
+                import traceback
+
+                traceback.print_exc()
+            raise SystemExit(1) from None
+        return
     testing = sys.argv[1:] == ["--smoke-test"]
-    home = (Path.cwd() / "test-home") if testing else Path(os.environ["LOCALAPPDATA"]) / "Pulse2"
+    if testing:
+        home = Path.cwd() / "test-home"
+    elif os.name == "nt":
+        home = Path(os.environ["LOCALAPPDATA"]) / "Pulse2"
+    elif sys.platform == "darwin":
+        home = Path.home() / "Library/Application Support/Pulse2"
+    else:
+        home = Path(os.getenv("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "Pulse2"
     try:
         root = tk.Tk()
         root.withdraw()
@@ -228,7 +326,7 @@ def main():
             if isinstance(exc, RuntimeError)
             else "Check that Pulse has access to its local files and restart it."
         )
-        messagebox.showerror("Pulse 2.0 could not start", reason)
+        messagebox.showerror("Pulse 2.1 could not start", reason)
         raise SystemExit(1) from exc
 
 

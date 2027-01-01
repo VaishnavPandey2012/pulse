@@ -15,6 +15,7 @@ from django.db.models import Exists, OuterRef, Q
 
 from pulse import probe
 
+from . import channels
 from .models import Alert
 
 
@@ -113,10 +114,19 @@ def deliver(now: datetime) -> bool:
     except (OSError, smtplib.SMTPException, ValueError, KeyError, UnicodeError):
         outcome = "failed" if alert.attempts >= 3 else "retry"
     succeeded = outcome in {"in-app", "accepted"}
+    external = {}
+    if alert.attempts == 1 and alert.site.options.get("channels"):
+        try:
+            external = channels.dispatch(alert)
+        except Exception:
+            external = {"delivery": "unconfirmed"}
     Alert.objects.filter(pk=alert.pk, error="sending", attempts=alert.attempts).update(
         error="" if succeeded else outcome,
         delivered_at=now if succeeded else None,
         next_at=now + timedelta(seconds=60 * 2 ** (alert.attempts - 1)) if outcome == "retry" else None,
-        log=[*alert.log, {"at": now.isoformat(), "outcome": outcome}],
+        log=[
+            *alert.log,
+            {"at": now.isoformat(), "outcome": outcome, **({"channels": external} if external else {})},
+        ],
     )
     return True

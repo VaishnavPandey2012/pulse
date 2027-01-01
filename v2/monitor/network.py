@@ -8,7 +8,7 @@ import re
 import ssl
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import unquote, urlsplit
 
 import dns.exception
@@ -33,6 +33,7 @@ class Sample:
     compression: str = "unknown"
     verdict: str = "unknown"
     noindex: bool = False
+    expires: int | None = None
 
 
 def canonical_url(raw: str) -> str:
@@ -164,7 +165,7 @@ def fetch(url: str) -> Sample:
         target = canonical_url(url)
         host = urlsplit(target).hostname or ""
         response = probe.fetch(target, [host], start + 8, redirects=0)
-        return _read(response, elapsed())
+        return replace(_read(response, elapsed()), expires=response.expires)
     except ssl.SSLError:
         # SSLCertVerificationError is also a ValueError on CPython.
         return Sample(None, elapsed(), "TLS failure", verdict="down")

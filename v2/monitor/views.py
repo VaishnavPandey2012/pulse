@@ -24,7 +24,7 @@ def _source_path():
         return None
     path = Path(raw)
     if (
-        not re.fullmatch(r"Pulse-0\.2\.0-alpha\.1-[0-9a-f]{12}-source\.zip", path.name)
+        not re.fullmatch(r"Pulse-0\.2\.[01]-alpha\.1-[0-9a-f]{12}-source\.zip", path.name)
         or not path.is_file()
     ):
         return None
@@ -125,6 +125,7 @@ def export(request, pk=None):
             )
         }
         item["published"] = bool(site.public_key)
+        item["maintenance"] = list(site.maintenance_set.order_by("start").values("start", "end"))
         for model in (Observation, Audit, Incident, Alert, Finding, Window, Job):
             item[model.__name__.lower()] = list(model.objects.filter(site=site).order_by("pk").values())
         record["sites"].append(item)

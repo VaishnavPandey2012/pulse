@@ -42,9 +42,22 @@ class Site(m.Model):
     public_name = m.CharField(max_length=64, default="My service")
     public_key = m.CharField(max_length=64, unique=True, null=True)
     streaks = m.JSONField(default=dict)
+    options = m.JSONField(default=dict)
+    signals = m.JSONField(default=dict)
+    baseline = m.BinaryField(default=bytes, blank=True)
+    capture = m.BinaryField(default=bytes, blank=True)
 
     class Meta:
         constraints = [m.UniqueConstraint(fields=["owner", "url"], name="owner_url")]
+
+
+class Maintenance(m.Model):
+    site = m.ForeignKey(Site, on_delete=m.CASCADE)
+    start = m.DateTimeField()
+    end = m.DateTimeField()
+
+    class Meta:
+        indexes = [m.Index(fields=["site", "start", "end"])]
 
 
 class Window(m.Model):

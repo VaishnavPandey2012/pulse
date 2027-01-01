@@ -16,9 +16,11 @@ from django.views.decorators.http import require_GET, require_POST
 
 from pulse.probe import REVISION
 
-from . import evidence, metrics, network
+from . import channels, evidence, inspection, metrics, network
 from .accounts import limited
 from .models import Alert, Audit, Finding, Incident, Job, Observation, Runtime, Site, Window
+
+ALL_RULES = {**evidence.RULES, **{k: v[0] for k, v in inspection.RULES.items()}}
 
 
 def owned(user, pk):
@@ -132,7 +134,10 @@ def detail(request, pk):
             .select_related("incident")
             .order_by("-created_at")[:50],
             "incidents": Incident.objects.filter(site=site).order_by("-opened_at")[:50],
-            "rules": evidence.RULES,
+            "rules": ALL_RULES,
+            "markdown": f"[![Pulse status]({request.build_absolute_uri('/status/' + site.public_key + '/badge.svg')})]({request.build_absolute_uri('/status/' + site.public_key + '/')})"
+            if site.public_key
+            else "",
             "public_url": f"/status/{site.public_key}/" if site.public_key else "",
             "retry_at": site.retry_at if site.retry_at and site.retry_at > now() else None,
             "manual_at": manual_at if manual_at and manual_at > now() else None,
@@ -199,6 +204,8 @@ def invalidate(site, at):
 
 
 def recheck(site, at):
+    if site.maintenance_set.filter(start__lte=at, end__gt=at).exists():
+        raise ValueError("Checks resume after the current maintenance window.")
     if site.paused or site.proof_due <= at or not metrics.admitting():
         raise ValueError("Wait for active monitoring and valid proof before rechecking.")
     if site.last_manual and site.last_manual + timedelta(minutes=10) > at:
@@ -240,6 +247,7 @@ def change(request, pk, action, lab):
     at = now()
     form = request.POST
     if action == "remove":
+        channels.forget(site)
         site.delete()
         return "/"
     if action == "challenge" and not site.verified_at:
@@ -257,6 +265,10 @@ def change(request, pk, action, lab):
     elif action == "recheck":
         recheck(site, at)
     elif action == "revision":
+        if site.options.get("repo"):
+            raise ValueError(
+                "Disconnect automatic deployments in Monitoring before changing the revision."
+            )
         target = revision(form.get("expected", ""))
         seconds = form.get("grace", "600")
         if not re.fullmatch(r"[0-9]{1,5}", seconds) or int(seconds) > 86400:
@@ -278,7 +290,7 @@ def change(request, pk, action, lab):
         )
     elif action == "rules":
         rules = sorted(set(form.getlist("exclusions")))
-        if not set(rules).issubset(evidence.RULES):
+        if not set(rules).issubset(ALL_RULES):
             raise ValueError("Unknown exclusion.")
         invalidate(site, at)
         site.exclusions = rules

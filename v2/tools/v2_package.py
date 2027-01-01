@@ -13,7 +13,7 @@ from importlib.metadata import distribution
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.0-alpha.1"
+VERSION = "0.2.1-alpha.1"
 LIMIT = 16 * 1024 * 1024
 # These are hashes of the reviewed normalized license texts, not wheel checksums.
 LICENSES = {
@@ -41,6 +41,9 @@ REQUIRED = {
     "monitor/__init__.py",
     "monitor/settings.py",
     "monitor/migrations/0001_initial.py",
+    "monitor/migrations/0002_monitoring_options.py",
+    "tools/lab/package-lock.json",
+    "tools/lab/inspect.mjs",
     "monitor/worker.py",
     "monitor/urls.py",
     "monitor/static/app.css",
@@ -64,6 +67,7 @@ ALLOWED = re.compile(
     r"|monitor/static/(?:app\.css|glass\.css|app\.js|pulse\.svg|tide\.svg|inter\.woff2|plex\.woff2|(?:Inter|Plex)-OFL\.txt)"
     r"|pulse/(?:[a-z_0-9]+\.py|migrations/[0-9]+\.sql)|tests/(?:__init__|test_[a-z_0-9]+)\.py"
     r"|tools/(?:benchmark|v2_[a-z_0-9]+)\.py|tools/axe/package(?:-lock)?\.json"
+    r"|tools/lab/(?:package(?:-lock)?\.json|inspect\.mjs|NODE-LICENSE\.txt)"
     r"|docs/v2/[a-zA-Z0-9_-]+\.md"
     r"|docs/v2/screenshots/(?:before|after|detail)-(?:360|390|768|1440)\.png"
     r"|deploy/v2/(?:Dockerfile(?:\.dockerignore)?|Caddyfile|windows\.txt|\.env\.example|[a-zA-Z0-9_-]+\.(?:yaml|yml|example|conf|sh|md))"
@@ -99,7 +103,7 @@ def notices(files: dict[str, bytes]) -> bytes:
         pins[name] = version
     if pins.keys() != LICENSES.keys():
         raise ValueError("Review added or removed runtime dependencies")
-    parts = [b"Pulse 2.0 third-party notices. Package distributions are installed separately."]
+    parts = [b"Pulse 2.1 third-party notices. Node and lab package licenses accompany the engine."]
     for name, version in sorted(pins.items()):
         package = distribution(name)
         if package.version != version:

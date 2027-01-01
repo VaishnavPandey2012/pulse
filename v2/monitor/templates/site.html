@@ -15,6 +15,7 @@
   </div>
   {% if site.verified_at %}
     <div class="inline">
+      <a href="/sites/{{ site.pk }}/monitoring/" class="button">Monitoring</a>
       {% if site.paused %}
         <form method="post" action="/sites/{{ site.pk }}/resume/">{% csrf_token %}<button class="primary">Resume checks</button></form>
       {% else %}
@@ -29,6 +30,8 @@
 {% else %}
   {% if site.paused %}
     <p class="notice warn">Monitoring is paused. Results below are historical.</p>
+  {% elif stats.health == 'maintenance' %}
+    <p class="notice warn">Scheduled maintenance is active. Checks resume automatically.</p>
   {% elif pending or not latest %}
     <p class="notice info" role="status">{% if latest %}Recheck pending.{% else %}Waiting for the first observation.{% endif %} <a href="/sites/{{ site.pk }}/">Refresh results</a></p>
   {% elif stats.health == 'unknown' %}
@@ -100,6 +103,10 @@
           {% if site.public_key %}
             <a href="{{ public_url }}">View published page ↗</a>
             {% include "copy.html" with label="status link" value=public_url absolute=True %}
+            <a href="{{ public_url }}badge.svg">View README badge</a>
+            {% include "copy.html" with label="README Markdown" value=markdown %}
+            <p class="small">Desktop links work on this computer. For a public site, upload the snapshot files to your static host, or use a public HTTPS instance for live updates.</p>
+            <a href="/sites/{{ site.pk }}/snapshot/">Download status page and badge · ZIP</a>
             <form method="post" action="/sites/{{ site.pk }}/revoke/">{% csrf_token %}<button class="danger">Revoke page</button></form>
           {% endif %}
           <form class="stack" method="get" action="/sites/{{ site.pk }}/preview/">

@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from .models import Observation, Runtime, Site, Window
+from .models import Maintenance, Observation, Runtime, Site, Window
 
 HEARTBEAT_LIMIT = timedelta(seconds=60)
 
@@ -38,6 +38,7 @@ def admitting(now: datetime | None = None) -> bool:
 def expected_slots(site: Site, since: datetime, now: datetime) -> int:
     """Count exact scheduled slots in [since, now], restricting each to its [start, end) window."""
     count = 0
+    windows_off = list(Maintenance.objects.filter(site=site, end__gt=since, start__lte=now))
     windows = Window.objects.filter(site=site, start__lte=now).filter(Q(end=None) | Q(end__gt=since))
     for window in windows:
         step = timedelta(seconds=window.seconds)
@@ -46,6 +47,10 @@ def expected_slots(site: Site, since: datetime, now: datetime) -> int:
         if window.end is not None:
             last = min(last, (window.end - window.start - timedelta(microseconds=1)) // step)
         count += max(0, last - first + 1)
+        for pause in windows_off:
+            lo = max(first, -((window.start - pause.start) // step))
+            hi = min(last, (pause.end - window.start - timedelta(microseconds=1)) // step)
+            count -= max(0, hi - lo + 1)
     return count
 
 
@@ -68,6 +73,8 @@ def summary(site: Site, now: datetime | None = None) -> dict:
         health = "unverified"
     elif site.paused:
         health = "paused"
+    elif Maintenance.objects.filter(site=site, start__lte=now, end__gt=now).exists():
+        health = "maintenance"
     elif (
         state
         and state.heartbeat

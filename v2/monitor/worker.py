@@ -7,8 +7,8 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
-from . import delivery, evidence, lifecycle, metrics, network
-from .models import Alert, Audit, Finding, Incident, Job, Observation, Runtime, Site, Window
+from . import delivery, evidence, lifecycle, metrics, network, signals
+from .models import Alert, Audit, Finding, Incident, Job, Maintenance, Observation, Runtime, Site, Window
 
 LEASE = timedelta(seconds=45)
 WARNINGS = {
@@ -48,6 +48,7 @@ def cleanup(now: datetime, limit: int = 1000) -> int:
             pk__in=Alert.objects.filter(delivered_at=None).values("incident_id")
         ),
         Window.objects.filter(end__lt=cutoff),
+        Maintenance.objects.filter(end__lt=cutoff),
     ):
         keys = list(rows.order_by("id").values_list("id", flat=True)[:limit])
         if keys:
@@ -81,9 +82,10 @@ def _queue(now: datetime, limit: int, allow_audits: bool) -> None:
         for site in due:
             start = getattr(site, field)
             slot = start + (now - start) // interval * interval
-            Job.objects.get_or_create(
-                site=site, kind=kind, slot=slot, defaults={"generation": site.generation}
-            )
+            if not Maintenance.objects.filter(site=site, start__lte=slot, end__gt=slot).exists():
+                Job.objects.get_or_create(
+                    site=site, kind=kind, slot=slot, defaults={"generation": site.generation}
+                )
             setattr(site, field, slot + interval)
             site.save(update_fields=[field])
 
@@ -108,6 +110,9 @@ def claim(now: datetime) -> Job | None:
     queue.filter(kind="audit", slot__lte=now - timedelta(seconds=settings.AUDIT_INTERVAL)).update(
         done_at=now, error="missed"
     )
+    queue.exclude(kind="proof").filter(
+        site_id__in=Maintenance.objects.filter(start__lte=now, end__gt=now).values("site_id")
+    ).update(done_at=now, error="maintenance")
     candidates = queue.filter(Q(kind="proof") | Q(site__proof_due__gt=now))
     if pressure or not settings.AUDITS_ENABLED:
         candidates = candidates.exclude(kind="audit")
@@ -115,7 +120,11 @@ def claim(now: datetime) -> Job | None:
     if job is None:
         return None
     job.attempts += 1
-    job.lease_until = now + LEASE
+    job.lease_until = now + (
+        timedelta(seconds=420)
+        if job.site.options.get("lab") and job.kind in {"manual", "first", "audit"}
+        else LEASE
+    )
     job.save(update_fields=["attempts", "lease_until"])
     state.checks += 1
     state.save(update_fields=["checks"])
@@ -145,6 +154,7 @@ def finish(
     results: dict | None = None,
     verified: bool = False,
     error: str = "",
+    extra: dict | None = None,
 ) -> bool:
     """Commit once only if the owner, target, generation and lease still match."""
     current = (
@@ -168,7 +178,11 @@ def finish(
         _ownership(site, now, verified)
         if not verified:
             error = "ownership lost"
+    elif Maintenance.objects.filter(site=site, start__lte=now, end__gt=now).exists():
+        error = "maintenance"
     elif sample is not None:
+        if extra:
+            signals.apply(site, extra, results, now)
         lifecycle.record(current, site, sample, results, now)
     current.done_at, current.error = now, error
     current.save(update_fields=["done_at", "error"])
@@ -177,6 +191,7 @@ def finish(
 
 def _run(job: Job, at: datetime | None) -> None:
     sample, verified, results, error = None, False, None, ""
+    extra = None
     try:
         if job.kind == "proof":
             verified = network.verify(job.site.host, job.site.proof_method, job.site.proof_token)
@@ -186,12 +201,13 @@ def _run(job: Job, at: datetime | None) -> None:
                 results = evidence.evaluate(sample, lifecycle.timings(job.site), job.site.exclusions)
                 if sample.html is None:
                     error = "audit unavailable"
+            extra = signals.collect(job.site, sample, results is not None, at or timezone.now())
     except Exception:
         # Do not persist exception messages, response content or transport details.
         error = "runner error"
         if sample is None and job.kind != "proof":
             sample = network.Sample(error=error)
-    finish(job, at or timezone.now(), sample, results, verified, error)
+    finish(job, at or timezone.now(), sample, results, verified, error, extra)
 
 
 def tick(now: datetime | None = None, limit: int = 5) -> int:

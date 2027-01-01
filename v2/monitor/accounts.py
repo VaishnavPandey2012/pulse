@@ -130,6 +130,10 @@ def preferences(request):
         elif action in ("delete", "sessions"):
             user = request.user
             if action == "delete":
+                from .channels import forget
+
+                for site in user.site_set.all():
+                    forget(site)
                 user.delete()
             else:
                 # A fresh salt changes Django's session auth hash for every browser.

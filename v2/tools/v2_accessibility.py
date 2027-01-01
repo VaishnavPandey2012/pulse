@@ -156,6 +156,23 @@ def renders():
             ),
         ),
         "detail": ("site", detail),
+        "monitoring": (
+            "monitoring",
+            dict(
+                site=site,
+                opt={"dns": True, "api": "https://example.invalid/health", "links": True},
+                signals={"dns_now": ["8.8.8.8"], "dns_base": ["8.8.8.8"]},
+                digits=[7, 8, 12, 40],
+                readings=[
+                    (
+                        "TLS certificate",
+                        {"summary": "67 days left · expires 08 Mar 2027", "failed": False},
+                    ),
+                    ("DNS addresses", {"summary": "Public addresses match", "failed": False}),
+                    ("API endpoint", {"summary": "HTTP 200 · JSON matched", "failed": False}),
+                ],
+            ),
+        ),
         "preview": ("status", dict(public=public, preview=True, site=site)),
         "public": ("status", dict(public=public)),
         "settings": ("settings", {}),
@@ -231,7 +248,7 @@ def verify(capture):
                 page.keyboard.press("Enter")
                 assert page.locator("#main:focus").count() == 1, (name, width)
                 page.evaluate("window.scrollTo(0, 0)")
-                if capture and name in ("register", "login", "detail", "start", "public"):
+                if capture and name in ("register", "login", "detail", "start", "public", "monitoring"):
                     page.screenshot(path=capture / f"{name}-{width}.png")
                 if name == "register":
                     page.keyboard.press("Tab")

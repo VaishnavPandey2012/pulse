@@ -1,0 +1,10 @@
+{
+  "name": "pulse-isolated-lab",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lighthouse": "13.9.1",
+    "pngjs": "7.0.0"
+  }
+}
